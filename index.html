@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#e9e7e0">
-<title>gantum</title>
+<title>Marvin's Website</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
 :root{
@@ -36,6 +36,28 @@ a{color:inherit}
 .hero-index{position:absolute;right:4.2vw;bottom:5.5vh;width:72px;height:72px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center}
 .hero-index svg{width:23px;height:23px;animation:turn 18s linear infinite}
 @keyframes turn{to{transform:rotate(360deg)}}
+
+/* Centered title */
+.center-title{
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  z-index:5;
+  text-align:center;
+  pointer-events:none;
+}
+.center-title h1{
+  margin:0;
+  font-family:var(--sans);
+  font-size:clamp(2.4rem,5.5vw,4.2rem);
+  font-weight:600;
+  letter-spacing:-1.8px;
+  color:var(--ink);
+  line-height:1.1;
+  text-shadow:0 2px 20px rgba(233,231,224,.85);
+}
+
 .rule{height:1px;background:var(--line);margin:0 4.2vw}
 .section{position:relative;padding:13vw 4.2vw}
 .section-one{min-height:800px;display:grid;grid-template-columns:1fr 1fr;gap:8vw;align-items:center}
@@ -79,6 +101,7 @@ a{color:inherit}
  .hero-left{height:390px}.hero-art{width:68%;height:88%}
  .hero-right{height:320px}.hero-still{width:78%;height:100%}
  .hero-index{right:6vw;bottom:25px;width:54px;height:54px}
+ .center-title h1{font-size:2.1rem}
  .rule{margin:0 6vw}
  .section{padding:22vw 6vw}
  .section-one{grid-template-columns:1fr;gap:35px;min-height:0}
@@ -98,7 +121,7 @@ a{color:inherit}
 </style>
 </head>
 <body>
-<header class="site-header"><a class="brand" href="#" aria-label="gantum">gantum</a></header>
+<header class="site-header"><a class="brand" href="#" aria-label="Marvin's Website">Marvin's Website</a></header>
 <main>
 <section class="hero" aria-label="Visual introduction">
   <div class="hero-left">
@@ -113,6 +136,12 @@ a{color:inherit}
       <div class="hero-ring"></div>
     </div>
   </div>
+
+  <!-- Centered title -->
+  <div class="center-title">
+    <h1>Marvin's Website</h1>
+  </div>
+
   <div class="hero-index" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="15" stroke="currentColor"/><path d="M20 1v8M20 31v8M1 20h8M31 20h8" stroke="currentColor"/><circle cx="20" cy="20" r="3" fill="#a64f36"/></svg></div>
 </section>
 <div class="rule"></div>
