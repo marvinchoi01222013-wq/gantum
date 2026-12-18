@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f7f4">
+<title>Gantum — Secure Messages</title>
+<style>
+:root{--ink:#17251f;--muted:#718078;--green:#197653;--deep:#123e2d;--paper:#f5f7f4;--line:#e4ebe6;--mint:#e2f0e7}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}.wrap{width:min(1160px,calc(100% - 48px));margin:auto}
+header{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:800;letter-spacing:-1.3px}.mark{width:31px;height:31px;border-radius:10px;background:var(--green);display:grid;place-items:center;color:white;font-size:18px}
+nav{display:flex;align-items:center;gap:27px;font-size:14px;color:#5d6c64;font-weight:600}nav a:hover,footer a:hover{color:var(--green)}.pill{display:inline-block;background:var(--green);color:white;padding:13px 21px;border-radius:30px;font-weight:700;box-shadow:0 8px 20px #19765325;transition:.2s;border:0}.pill:hover{background:var(--deep);transform:translateY(-2px)}.menu{display:none;border:0;background:none;font-size:25px}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:42px;align-items:center;padding:85px 0 75px}.eyebrow,.kicker{font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:800;color:var(--green)}
+h1{font-size:clamp(52px,6.5vw,82px);line-height:.98;letter-spacing:-5px;margin:22px 0 24px;font-weight:800}h1 span{color:var(--green)}.intro{font-size:17px;line-height:1.8;color:var(--muted);max-width:500px}.actions{display:flex;gap:24px;align-items:center;flex-wrap:wrap;margin-top:29px}.underlink{font-size:14px;font-weight:700;border-bottom:1px solid #aab8b0;padding-bottom:4px}.assurance{margin-top:34px;color:#7d8b83;font-size:12px}
+.preview{min-height:500px;display:grid;place-items:center;position:relative}.halo{position:absolute;width:420px;height:420px;border-radius:50%;background:#e3eee6}
+.device{position:relative;width:300px;height:510px;border:8px solid #1b2922;border-radius:38px;background:white;overflow:hidden;box-shadow:0 35px 85px #173c2a2e;transform:rotate(2deg)}.notch{height:26px;display:flex;justify-content:center}.notch:after{content:"";width:76px;height:15px;background:#1b2922;border-radius:0 0 12px 12px}
+.appbar{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 15px;border-bottom:1px solid #edf1ee}.appbar b{font-size:19px}.search{margin:13px;padding:10px 12px;background:#f2f5f2;border-radius:10px;color:#89968f;font-size:11px}
+.chat{display:flex;align-items:center;gap:11px;padding:12px 13px}.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:white;font-size:12px;font-weight:800;flex:none}.av1{background:#b98368}.av2{background:#6e8eaa}.av3{background:#81966d}.av4{background:#927aa2}.chattext{min-width:0;flex:1}.chatline{display:flex;justify-content:space-between;gap:6px;font-size:11px;font-weight:750}.time{font-size:9px;color:#98a39c;font-weight:500}.message{font-size:10px;color:#89958e;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dot{width:7px;height:7px;border-radius:50%;background:var(--green)}.tabs{position:absolute;bottom:0;left:0;right:0;height:52px;border-top:1px solid #edf1ee;background:#fbfcfb;display:flex;align-items:center;justify-content:space-around;color:#7b8981}.tabs span{font-size:19px}.tabs .selected{color:var(--green)}
+.float{position:absolute;right:0;bottom:45px;background:white;border-radius:14px;padding:14px 17px;box-shadow:0 18px 55px #173c2a1b;font-size:12px;font-weight:700;display:flex;align-items:center;gap:10px;transform:rotate(-3deg)}.lock{width:31px;height:31px;border-radius:50%;background:var(--mint);color:var(--green);display:grid;place-items:center}
+section.content{padding:76px 0}.section-head{max-width:650px;margin-bottom:35px}.section-head h2,.privacy h2,.banner h2{font-size:clamp(35px,4.5vw,53px);line-height:1.05;letter-spacing:-2.8px;margin:13px 0}.section-head p,.privacy p{font-size:15px;line-height:1.8;color:var(--muted);margin:0}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.feature{background:white;border:1px solid var(--line);border-radius:17px;padding:26px;min-height:195px;transition:.2s}.feature:hover{transform:translateY(-4px);box-shadow:0 17px 40px #173c2a10}.ico{width:42px;height:42px;border-radius:13px;background:#eaf4ed;color:var(--green);display:grid;place-items:center;font-size:20px;margin-bottom:22px}.feature h3{font-size:17px;margin:0 0 9px}.feature p{font-size:13px;line-height:1.7;color:var(--muted);margin:0}
+.privacy{display:grid;grid-template-columns:.85fr 1.15fr;gap:65px;align-items:center}.art{min-height:300px;border-radius:22px;background:#e5eee7;display:grid;place-items:center;position:relative;overflow:hidden}.art:before,.art:after{content:"";position:absolute;border:1px solid #19765325;border-radius:50%;width:270px;height:270px}.art:after{width:360px;height:360px}.biglock{position:relative;z-index:1;width:108px;height:108px;border-radius:32px;background:var(--green);color:white;display:grid;place-items:center;font-size:48px;box-shadow:0 20px 45px #19765340}.points{display:grid;gap:13px;margin-top:23px;font-size:14px;font-weight:650}.points div{display:flex;gap:10px;align-items:center}.check{width:22px;height:22px;border-radius:50%;background:var(--mint);color:var(--green);display:grid;place-items:center;flex:none}
+.banner{margin-top:25px;background:#173e2e;color:white;border-radius:23px;padding:48px 52px;display:flex;align-items:center;justify-content:space-between;gap:30px}.banner .kicker{color:#a9d6bd}.banner h2{max-width:610px;margin-bottom:0}.banner .pill{background:#f2f7f3;color:#174a34;box-shadow:none;white-space:nowrap}
+.info-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}.info-card{padding:23px;border:1px solid var(--line);border-radius:16px;background:#fff}.info-card h3{margin:0 0 8px;font-size:16px}.info-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.7}.text-link{display:inline-block;margin-top:14px;color:var(--green);font-weight:700;font-size:13px}
+footer{margin-top:75px;padding:28px 0 35px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;color:#87938c;font-size:12px;gap:20px}footer .links{display:flex;gap:18px;flex-wrap:wrap}footer a{color:#637269}
+@media(max-width:850px){.hero{grid-template-columns:1fr;padding-top:65px}.preview{min-height:485px}.features{grid-template-columns:1fr 1fr}.privacy{grid-template-columns:1fr;gap:35px}.banner{align-items:flex-start;flex-direction:column}.info-strip{grid-template-columns:1fr}}
+@media(max-width:700px){.menu{display:block}nav{display:none;position:absolute;z-index:5;top:70px;left:0;right:0;background:var(--paper);padding:22px 25px 25px;border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;gap:20px}nav.open{display:flex}}
+@media(max-width:600px){.wrap{width:calc(100% - 34px)}header{height:70px}.hero{padding:55px 0 35px;gap:5px}h1{font-size:53px;letter-spacing:-3.5px}.intro{font-size:15px}.preview{min-height:460px;transform:scale(.9);margin:-10px -20px}.features{grid-template-columns:1fr}.feature{min-height:auto}.section-head h2,.privacy h2,.banner h2{letter-spacing:-2px}.banner{padding:32px 25px;border-radius:18px}.art{min-height:250px}footer{margin-top:55px;align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header class="wrap" id="top">
+<a class="logo" href="#top"><span class="mark">G</span>gantum</a>
+<button class="menu" id="menu" aria-label="Open navigation" aria-expanded="false">☰</button>
+<nav id="nav"><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#about">About</a><a href="guidelines.html">Guidelines</a><a class="pill" href="signin.html">Get started</a></nav>
+</header>
+<main>
+<section class="hero wrap">
+<div><div class="eyebrow">A calmer way to connect</div>
+<h1>Secure Messages<br>with <span>Gantum.</span></h1>
+<p class="intro">A fresh space for your conversations. Keep your chats organised, stay close to the people who matter, and make every message feel a little more personal.</p>
+<div class="actions"><a class="pill" href="signin.html">Explore Gantum ↗</a><a class="underlink" href="#features">Discover the features</a></div>
+<div class="assurance">◈ &nbsp;Designed with privacy and simplicity in mind</div></div>
+<div class="preview"><div class="halo"></div><div class="device">
+<div class="notch"></div><div class="appbar"><b>Messages</b><span>⌕　＋</span></div><div class="search">⌕　 Search conversations</div>
+<div class="chat"><div class="avatar av1">AL</div><div class="chattext"><div class="chatline">Alex <span class="time">2:41 PM</span></div><div class="message">That sounds like a plan!</div></div><i class="dot"></i></div>
+<div class="chat"><div class="avatar av2">JM</div><div class="chattext"><div class="chatline">Jordan <span class="time">1:18 PM</span></div><div class="message">Sent you the photos 📷</div></div></div>
+<div class="chat"><div class="avatar av3">SK</div><div class="chattext"><div class="chatline">Study group <span class="time">12:06 PM</span></div><div class="message">Sam: See everyone tomorrow</div></div><i class="dot"></i></div>
+<div class="chat"><div class="avatar av4">MC</div><div class="chattext"><div class="chatline">Morgan <span class="time">Yesterday</span></div><div class="message">Thanks, talk soon!</div></div></div>
+<div class="chat"><div class="avatar" style="background:#d5a66c">+</div><div class="chattext"><div class="chatline">Start a new chat</div><div class="message">Find someone and say hello</div></div></div>
+<div class="tabs"><span class="selected">▤</span><span>◷</span><span>♙</span></div>
+</div><div class="float"><span class="lock">◇</span>Your conversations, thoughtfully protected</div></div>
+</section>
+<section class="content wrap" id="features"><div class="section-head"><div class="kicker">Everything in its place</div><h2>More than just a message.</h2><p>Explore what each part of the Gantum experience is designed to help you do.</p></div>
+<div class="features">
+<article class="feature"><div class="ico">▤</div><h3>Personal chats</h3><p>Keep one-to-one conversations easy to find, follow, and pick up whenever you return. Use personal chats for everyday conversations with people you know.</p></article>
+<article class="feature"><div class="ico">♧</div><h3>Group conversations</h3><p>Bring friends, family, classmates, or teammates into one shared conversation. Keep group discussions together instead of splitting them across multiple chats.</p></article>
+<article class="feature"><div class="ico">⌕</div><h3>Find it quickly</h3><p>Search conversations to get back to useful details, shared links, and messages. Search availability depends on the messaging features implemented in the live service.</p></article>
+<article class="feature"><div class="ico">♢</div><h3>Privacy-minded design</h3><p>Gantum aims to make privacy information easy to understand. Read the privacy page to learn what a real service must disclose before you share personal information.</p><a class="text-link" href="privacy.html">Read privacy information →</a></article>
+<article class="feature"><div class="ico">＋</div><h3>Share moments</h3><p>Make room for photos, files, and links you want to pass along. Only share content you have permission to send and that you are comfortable sharing.</p></article>
+<article class="feature"><div class="ico">◷</div><h3>Stay in the loop</h3><p>See recent activity and unread conversations without unnecessary clutter. Notification controls should always be clear and adjustable.</p></article>
+</div></section>
+<section class="content wrap" id="privacy"><div class="privacy"><div class="art"><div class="biglock">◇</div></div><div><div class="kicker">Privacy comes first</div><h2>Your conversations deserve care.</h2><p>Gantum is designed around a simple idea: messaging should feel clear, comfortable, and respectful. This page explains the principles we want the product to follow. It is not a claim that encryption, account security, or data controls are already active.</p><div class="points"><div><span class="check">✓</span>Explain clearly what information is collected</div><div><span class="check">✓</span>Use only the information needed to operate the service</div><div><span class="check">✓</span>Give users understandable privacy choices</div></div><a class="text-link" href="privacy.html">Read the full privacy information →</a></div></div></section>
+<section class="content wrap" id="about"><div class="section-head"><div class="kicker">A little about us</div><h2>Made for conversations that matter.</h2><p>Gantum is a messaging project built around a calmer, more organised way to stay connected. The goal is to make everyday communication feel simple: less clutter, clearer controls, and useful features that stay out of your way.</p></div>
+<div class="info-strip"><article class="info-card"><h3>Simple by design</h3><p>A focused interface helps people find the conversations and tools they need without unnecessary distractions.</p></article><article class="info-card"><h3>Clear communication</h3><p>Product features and privacy practices should be explained in plain language, with no exaggerated promises.</p></article><article class="info-card"><h3>Built thoughtfully</h3><p>Gantum’s design can grow over time as real messaging, account, and security systems are developed and tested.</p></article></div>
+</section>
+<section class="content wrap" id="help"><div class="banner"><div><div class="kicker">Need a little guidance?</div><h2>Use messaging thoughtfully and safely.</h2></div><a class="pill" href="guidelines.html">Read the guidelines ↗</a></div></section>
+</main>
+<footer class="wrap"><a class="logo" href="#top"><span class="mark">G</span>gantum</a><span>© 2026 Gantum. A new way to stay connected.</span><div class="links"><a href="guidelines.html">Guidelines</a><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms</a><a href="mailto:hello@gantum.example">Contact</a></div></footer>
+<script>
+const menu=document.getElementById('menu'),nav=document.getElementById('nav');
+menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));});
+nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');menu.setAttribute('aria-expanded','false');}));
+</script>
+</body></html>
