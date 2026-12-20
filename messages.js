@@ -1,4 +1,4 @@
-import {CallController} from "./calls.js";
+import {CallController} from "./calls.js?v=20261220-4";
 import {auth,db,onAuthStateChanged,signOut,ensureProfile,readProfile,byUsername,watchOwn,watchBlocks,blockMember,avatar as paintAvatar} from "./account.js";
 import { doc, setDoc, getDoc, collection, query, where, getDocs, addDoc, onSnapshot, orderBy, serverTimestamp, updateDoc, deleteDoc, deleteField, writeBatch, arrayRemove, FieldPath } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
@@ -44,7 +44,7 @@ function usefulError(e){console.error(e);return e?.code==="permission-denied"?"A
 function openDialog(id){const d=$(id);if(!d.open)d.showModal()}
 function closeDialog(id){const d=$(id);if(d.open)d.close()}
 document.querySelectorAll("[data-close]").forEach(btn=>btn.onclick=()=>closeDialog(btn.dataset.close));
-document.querySelectorAll("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}));
+document.querySelectorAll("dialog:not(#callDialog)").forEach(d=>d.addEventListener("click",e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}));
 function askConfirm(title,body,label,callback){$("confirmTitle").textContent=title;$("confirmText").textContent=body;$("confirmAction").textContent=label;confirmCallback=callback;openDialog("confirmModal")}
 $("confirmAction").onclick=()=>{const action=confirmCallback;closeDialog("confirmModal");confirmCallback=null;action?.()};
 function memberProfile(uid,group=active){return uid===me?.uid?{uid,...myProfile}:profiles.get(uid)||contacts.find(c=>c.uid===uid)||group?.memberProfiles?.[uid]||{uid}};
@@ -64,7 +64,9 @@ function renderContacts(){
  if(!me)return;const root=$("contactList");root.replaceChildren();const keyword=$("search").value.trim().toLowerCase().replace(/^@/,"");const rows=conversationRows().filter(r=>(r.title+" "+r.subtitle).toLowerCase().includes(keyword));
  for(const [type,label] of [["direct","Direct messages"],["group","Groups"]]){
   const matches=rows.filter(r=>r.type===type);root.append(element("div","sectionlabel",label));
-  if(!matches.length){root.append(element("div","emptylist",keyword?"No matching conversations.":type==="group"?"No groups yet. Create one with the group button.":"No contacts yet. Add someone to start chatting."));continue}
+  const showLab=type==="group"&&myProfile?.username?.toLowerCase()==="creatorofgantum"&&(!keyword||("private ai lab scripted test group".includes(keyword)));
+  if(showLab){const item=element("button","contact");item.type="button";item.setAttribute("aria-label","AI Lab — private scripted test group");const info=element("div","cinfo");info.append(element("div","cname","AI Lab"),element("div","cemail","Private · scripted demo"));item.append(avatarFor("AI Lab",true),info);item.onclick=()=>{location.href="credits.html#aiLab"};root.append(item)}
+  if(!matches.length){if(!showLab)root.append(element("div","emptylist",keyword?"No matching conversations.":type==="group"?"No groups yet. Create one with the group button.":"No contacts yet. Add someone to start chatting."));continue}
   for(const row of matches){const item=element("button","contact"+(active?.id===row.id?" active":""));item.type="button";item.setAttribute("aria-label",row.title+", "+row.subtitle);if(active?.id===row.id)item.setAttribute("aria-current","true");const info=element("div","cinfo");info.append(element("div","cname",row.title),element("div","cemail",row.subtitle));const av=avatarFor(row.title,type==="group");if(type==="direct")paintAvatar(av,memberProfile(row.uid));item.append(av,info);item.onclick=()=>openConversation(row);root.append(item)}
  }
 }
@@ -191,7 +193,7 @@ $("videoCall").onclick=()=>{if(active?.type==="direct"&&contacts.some(c=>c.uid==
 $("blockContact").onclick=()=>{if(active?.type!=="direct")return;const uid=active.uid;askConfirm("Block this contact?","New direct messages, calls, follows and reactions between you will be blocked. You can unblock the account in profile settings. Existing shared groups are unaffected.","Block",async()=>{try{await blockMember(me.uid,uid);blocked.add(uid);calls.handleBlocks(blocked);if(active?.uid===uid)resetConversation();renderContacts();toast("Contact blocked.")}catch(e){toast(usefulError(e))}})};
 function startListeners(user){
  stopBlocks=watchBlocks(user.uid,ids=>{blocked=ids;calls.handleBlocks(ids);if(active?.type==="direct"&&ids.has(active.uid))resetConversation();renderContacts();if($("groupModal").open)renderGroupPicker()},err=>toast(usefulError(err)));
- stopOwn=watchOwn(user.uid,p=>{myProfile=p;paintAvatar($("myAvatar"),p);$("accountEmail").textContent=nameOf(p)});
+ stopOwn=watchOwn(user.uid,p=>{myProfile=p;paintAvatar($("myAvatar"),p);$("accountEmail").textContent=nameOf(p);renderContacts()});
 
  stopContacts=onSnapshot(collection(db,"users",user.uid,"contacts"),snap=>{contacts=snap.docs.map(d=>({uid:d.id,...d.data()}));renderContacts();if(active)renderHeader();if($("groupModal").open)renderGroupPicker()},err=>{console.error(err);$("contactList").replaceChildren(element("div","emptylist","Contacts could not load. "+usefulError(err)))});
  stopConversations=onSnapshot(query(collection(db,"conversations"),where("participants","array-contains",user.uid)),snap=>{
