@@ -39,7 +39,10 @@ export async function ensureProfile(user){
 export async function readProfile(uid){const s=await getDoc(doc(db,"profiles",uid));return s.exists()?{...s.data(),uid}:null}
 export async function byUsername(username){const handle=username.trim().replace(/^@/,"").toLowerCase();if(!/^[a-z0-9_]{3,20}$/.test(handle))return null;const s=await getDoc(doc(db,"usernames",handle));return s.exists()?readProfile(s.data().uid):null}
 export function watchBlocks(uid,callback,fail=console.error){return onSnapshot(collection(db,"users",uid,"blocks"),s=>callback(new Set(s.docs.map(d=>d.id))),fail)}
-export async function blockMember(uid,target){if(uid===target)throw Error("You can't block yourself.");await setDoc(doc(db,"users",uid,"blocks",target),{uid:target,createdAt:serverTimestamp()})}
+export async function blockMember(uid,target){if(uid===target)throw Error("You can't block yourself.");await setDoc(doc(db,"users",uid,"blocks",target),{uid:target,createdAt:serverTimestamp()});
+ // Remove both existing follow relationships. The block itself has already been saved.
+ for(const id of [uid+"~"+target,target+"~"+uid]){try{const ref=doc(db,"follows",id),snap=await getDoc(ref);if(snap.exists())await deleteDoc(ref)}catch(e){console.warn("Could not remove old follow relationship",e)}}
+}
 export async function unblockMember(uid,target){await deleteDoc(doc(db,"users",uid,"blocks",target))}
 export function watchOwn(uid,cb,fail=console.error){return onSnapshot(doc(db,"profiles",uid),s=>{if(s.exists())cb(s.data())},fail)}
 export async function saveProfile(user,publicData,privateData){const batch=writeBatch(db);batch.update(doc(db,"profiles",user.uid),{...publicData,updatedAt:serverTimestamp()});batch.set(doc(db,"users",user.uid),{uid:user.uid,...privateData,updatedAt:serverTimestamp()},{merge:true});await batch.commit()}

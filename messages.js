@@ -1,9 +1,12 @@
+import {CallController} from "./calls.js";
 import {auth,db,onAuthStateChanged,signOut,ensureProfile,readProfile,byUsername,watchOwn,watchBlocks,blockMember,avatar as paintAvatar} from "./account.js";
 import { doc, setDoc, getDoc, collection, query, where, getDocs, addDoc, onSnapshot, orderBy, serverTimestamp, updateDoc, deleteDoc, deleteField, writeBatch, arrayRemove, FieldPath } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const $=id=>document.getElementById(id);
+const calls=new CallController();
 const icons={
  chat:'<path d="M20 11.5a8 8 0 0 1-8.5 8L4 21l1.5-5A8 8 0 1 1 20 11.5Z"/>',
+ phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.7 3a2 2 0 0 1-.6 2L8 10a16 16 0 0 0 6 6l1.3-1.2a2 2 0 0 1 2-.6l3 .7a2 2 0 0 1 1.7 2Z"/>',video:'<rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-4v12l-6-4"/>',
  discover:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/>',block:'<circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/>',
  circle:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/>',
  person:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M19 8v6m-3-3h6"/>',
@@ -66,7 +69,7 @@ function renderContacts(){
  }
 }
 $("search").oninput=renderContacts;
-function renderHeader(){if(!active)return;const isGroup=active.type==="group",name=isGroup?active.groupName||active.title||"Group chat":nameOf(memberProfile(active.uid));$("chatName").textContent=name;$("chatAvatar").className="avatar"+(isGroup?" group":"");$("chatAvatar").replaceChildren();if(isGroup)$("chatAvatar").innerHTML=icon("group");else paintAvatar($("chatAvatar"),memberProfile(active.uid));const p=memberProfile(active.uid);$("chatStatus").textContent=isGroup?(active.participants?.length||0)+" members":[p.username?"@"+p.username:"Gantum contact",p.availability&&p.availability!=="hidden"?p.availability.charAt(0).toUpperCase()+p.availability.slice(1):"",p.statusMessage||""].filter(Boolean).join(" · ");hide("groupDetails",!isGroup);hide("blockContact",isGroup)}
+function renderHeader(){if(!active)return;const isGroup=active.type==="group",name=isGroup?active.groupName||active.title||"Group chat":nameOf(memberProfile(active.uid));$("chatName").textContent=name;$("chatAvatar").className="avatar"+(isGroup?" group":"");$("chatAvatar").replaceChildren();if(isGroup)$("chatAvatar").innerHTML=icon("group");else paintAvatar($("chatAvatar"),memberProfile(active.uid));const p=memberProfile(active.uid);$("chatStatus").textContent=isGroup?(active.participants?.length||0)+" members":[p.username?"@"+p.username:"Gantum contact",p.availability&&p.availability!=="hidden"?p.availability.charAt(0).toUpperCase()+p.availability.slice(1):"",p.statusMessage||""].filter(Boolean).join(" · ");hide("groupDetails",!isGroup);hide("blockContact",isGroup);hide("voiceCall",isGroup);hide("videoCall",isGroup);$("voiceCall").disabled=$("videoCall").disabled=isGroup||blocked.has(active.uid)||!contacts.some(c=>c.uid===active.uid)}
 function resetComposer(){quoteTarget=null;hide("quoteBar");$("attachmentInput").value="";hide("attachNote");$("messageInput").value="";resizeInput();hideMentions();closePop();status()}
 function resetConversation(){openGeneration++;stopMessages?.();stopActiveProfile?.();stopActiveProfile=null;stopMessages=null;active=null;renderedMessages.clear();resetComposer();hide("chatHead");hide("messages");hide("composerShell");hide("welcome",false);$("layout").classList.remove("chatopen");renderContacts()}
 $("back").onclick=resetConversation;
@@ -181,14 +184,16 @@ $("composer").onsubmit=async e=>{
   if(active?.id===id){if($("messageInput").value===raw){$("messageInput").value="";resizeInput()}if($("attachmentInput").files[0]===file){$("attachmentInput").value="";hide("attachNote")}if(quoteTarget===quote){quoteTarget=null;hide("quoteBar")}status();$("messages").scrollTop=$("messages").scrollHeight}
  }catch(err){if(active?.id===id)status(err?.code==="permission-denied"?"Message not sent. This conversation may be restricted.":"Message not sent. "+usefulError(err),true);else toast("A message could not be sent. "+usefulError(err))}finally{sending=false;$("send").disabled=!active?.ready}
 };
-function stopAll(){stopContacts?.();stopConversations?.();stopMessages?.();stopBlocks?.();stopOwn?.();stopActiveProfile?.();stopContacts=stopConversations=stopMessages=stopBlocks=stopOwn=stopActiveProfile=null}
-$("logout").onclick=async()=>{try{await signOut(auth);location.replace("signin.html")}catch(e){toast(usefulError(e))}};
-$("blockContact").onclick=()=>{if(active?.type!=="direct")return;const uid=active.uid;askConfirm("Block this contact?","New direct messages and reactions between you will be blocked. You can unblock the account in profile settings. Existing shared groups are unaffected.","Block",async()=>{try{await blockMember(me.uid,uid);blocked.add(uid);if(active?.uid===uid)resetConversation();renderContacts();toast("Contact blocked.")}catch(e){toast(usefulError(e))}})};
+function stopAll(){calls.stop();stopContacts?.();stopConversations?.();stopMessages?.();stopBlocks?.();stopOwn?.();stopActiveProfile?.();stopContacts=stopConversations=stopMessages=stopBlocks=stopOwn=stopActiveProfile=null}
+$("logout").onclick=async()=>{try{await calls.hangup("ended");await signOut(auth);location.replace("signin.html")}catch(e){toast(usefulError(e))}};
+$("voiceCall").onclick=()=>{if(active?.type==="direct"&&contacts.some(c=>c.uid===active.uid)&&!blocked.has(active.uid))calls.prepare(active.uid,"voice",memberProfile(active.uid))};
+$("videoCall").onclick=()=>{if(active?.type==="direct"&&contacts.some(c=>c.uid===active.uid)&&!blocked.has(active.uid))calls.prepare(active.uid,"video",memberProfile(active.uid))};
+$("blockContact").onclick=()=>{if(active?.type!=="direct")return;const uid=active.uid;askConfirm("Block this contact?","New direct messages, calls, follows and reactions between you will be blocked. You can unblock the account in profile settings. Existing shared groups are unaffected.","Block",async()=>{try{await blockMember(me.uid,uid);blocked.add(uid);calls.handleBlocks(blocked);if(active?.uid===uid)resetConversation();renderContacts();toast("Contact blocked.")}catch(e){toast(usefulError(e))}})};
 function startListeners(user){
- stopBlocks=watchBlocks(user.uid,ids=>{blocked=ids;if(active?.type==="direct"&&ids.has(active.uid))resetConversation();renderContacts();if($("groupModal").open)renderGroupPicker()},err=>toast(usefulError(err)));
+ stopBlocks=watchBlocks(user.uid,ids=>{blocked=ids;calls.handleBlocks(ids);if(active?.type==="direct"&&ids.has(active.uid))resetConversation();renderContacts();if($("groupModal").open)renderGroupPicker()},err=>toast(usefulError(err)));
  stopOwn=watchOwn(user.uid,p=>{myProfile=p;paintAvatar($("myAvatar"),p);$("accountEmail").textContent=nameOf(p)});
 
- stopContacts=onSnapshot(collection(db,"users",user.uid,"contacts"),snap=>{contacts=snap.docs.map(d=>({uid:d.id,...d.data()}));renderContacts();if($("groupModal").open)renderGroupPicker()},err=>{console.error(err);$("contactList").replaceChildren(element("div","emptylist","Contacts could not load. "+usefulError(err)))});
+ stopContacts=onSnapshot(collection(db,"users",user.uid,"contacts"),snap=>{contacts=snap.docs.map(d=>({uid:d.id,...d.data()}));renderContacts();if(active)renderHeader();if($("groupModal").open)renderGroupPicker()},err=>{console.error(err);$("contactList").replaceChildren(element("div","emptylist","Contacts could not load. "+usefulError(err)))});
  stopConversations=onSnapshot(query(collection(db,"conversations"),where("participants","array-contains",user.uid)),snap=>{
   conversations=new Map(snap.docs.map(d=>[d.id,{...d.data(),id:d.id}]));
   if(active?.type==="group"){const updated=conversations.get(active.id);if(updated){active={...active,...updated};renderHeader()}else if(active.ready&&!snap.metadata.fromCache){resetConversation();toast("You are no longer a member of this group.")}}
@@ -201,6 +206,6 @@ onAuthStateChanged(auth,async user=>{
  try{
   myProfile=await ensureProfile(user);paintAvatar($("myAvatar"),myProfile);$("accountEmail").textContent=nameOf(myProfile);
   for(const id of ["addContact","newGroup","welcomeAdd","welcomeGroup"])$(id).disabled=false;
-  startListeners(user);
+  startListeners(user);calls.start(user);
  }catch(e){$("contactList").replaceChildren(element("div","emptylist","Could not connect to Firestore. "+usefulError(e)))}
 });
