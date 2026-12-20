@@ -32,17 +32,21 @@ section.content{padding:76px 0}.section-head{max-width:650px;margin-bottom:35px}
 .info-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}.info-card{padding:23px;border:1px solid var(--line);border-radius:16px;background:#fff}.info-card h3{margin:0 0 8px;font-size:16px}.info-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.7}.text-link{display:inline-block;margin-top:14px;color:var(--green);font-weight:700;font-size:13px}
 footer{margin-top:75px;padding:28px 0 35px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;color:#87938c;font-size:12px;gap:20px}footer .links{display:flex;gap:18px;flex-wrap:wrap}footer a{color:#637269}
 @media(max-width:850px){.hero{grid-template-columns:1fr;padding-top:65px}.preview{min-height:485px}.features{grid-template-columns:1fr 1fr}.privacy{grid-template-columns:1fr;gap:35px}.banner{align-items:flex-start;flex-direction:column}.info-strip{grid-template-columns:1fr}}
-@media(max-width:700px){.menu{display:block}nav{display:none;position:absolute;z-index:5;top:70px;left:0;right:0;background:var(--paper);padding:22px 25px 25px;border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;gap:20px}nav.open{display:flex}}
+@media(max-width:890px){.menu{display:block}nav{display:none;position:absolute;z-index:5;top:70px;left:0;right:0;background:var(--paper);padding:22px 25px 25px;border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;gap:20px}nav.open{display:flex}}
 @media(max-width:600px){.wrap{width:calc(100% - 34px)}header{height:70px}.hero{padding:55px 0 35px;gap:5px}h1{font-size:53px;letter-spacing:-3.5px}.intro{font-size:15px}.preview{min-height:460px;transform:scale(.9);margin:-10px -20px}.features{grid-template-columns:1fr}.feature{min-height:auto}.section-head h2,.privacy h2,.banner h2{letter-spacing:-2px}.banner{padding:32px 25px;border-radius:18px}.art{min-height:250px}footer{margin-top:55px;align-items:flex-start;flex-direction:column}}
+a:focus-visible,button:focus-visible{outline:3px solid var(--green);outline-offset:4px}
+.skip-link{position:absolute;z-index:20;left:16px;top:12px;background:var(--deep);color:white;padding:12px 18px;border-radius:10px;transform:translateY(-150%)}.skip-link:focus{transform:none}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 <header class="wrap" id="top">
 <a class="logo" href="#top"><span class="mark">G</span>gantum</a>
-<button class="menu" id="menu" aria-label="Open navigation" aria-expanded="false">☰</button>
-<nav id="nav"><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#about">About</a><a href="guidelines.html">Guidelines</a><a class="pill" href="signin.html">Get started</a></nav>
+<button class="menu" id="menu" aria-label="Open navigation" aria-controls="nav" aria-expanded="false">☰</button>
+<nav id="nav"><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#about">About</a><a href="help.html">Help</a><a href="guidelines.html">Guidelines</a><a class="pill" href="signin.html">Get started</a></nav>
 </header>
-<main>
+<main id="main" tabindex="-1">
 <section class="hero wrap">
 <div><div class="eyebrow">A calmer way to connect</div>
 <h1>Secure Messages<br>with <span>Gantum.</span></h1>
@@ -77,7 +81,7 @@ footer{margin-top:75px;padding:28px 0 35px;border-top:1px solid var(--line);disp
 </section>
 <section class="content wrap" id="help"><div class="banner"><div><div class="kicker">Need a little guidance?</div><h2>Use messaging thoughtfully and safely.</h2></div><a class="pill" href="guidelines.html">Read the guidelines ↗</a></div></section>
 </main>
-<footer class="wrap"><a class="logo" href="#top"><span class="mark">G</span>gantum</a><span>© 2026 Gantum. A new way to stay connected.</span><div class="links"><a href="guidelines.html">Guidelines</a><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms</a><a href="mailto:hello@gantum.example">Contact</a></div></footer>
+<footer class="wrap"><a class="logo" href="#top"><span class="mark">G</span>gantum</a><span>© 2026 Gantum. A new way to stay connected.</span><div class="links"><a href="guidelines.html">Guidelines</a><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms</a><a href="help.html">Help Center</a></div></footer>
 <script>
 const menu=document.getElementById('menu'),nav=document.getElementById('nav');
 menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));});
