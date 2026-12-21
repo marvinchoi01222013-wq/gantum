@@ -5,11 +5,11 @@
 <meta name="robots" content="noindex"><meta name="theme-color" content="#f5f7f4">
 <title>AI Lab Live · Gantum</title>
 <link rel="icon" href="favicon.png"><link rel="stylesheet" href="lab.css">
-</head>
-<body>
+<link rel="stylesheet" href="inside.css"><script src="inside.js"></script></head>
+<body class="ui-lab">
 <a class="skip" href="#main">Skip to room</a>
 <header><div class="bar"><a class="brand" href="index.html"><img src="favicon.png" width="32" height="32" alt="">gantum</a>
-<nav><a href="chat.html">Messages</a><a href="credits.html">Credits</a><a href="help.html#lab">Help</a></nav></div></header>
+<nav><a href="chat.html">Messages</a><a href="credits.html">Credits</a><a href="help.html#lab">Help</a><button type="button" hidden id="display-settings" title="Display settings" aria-label="Display settings" aria-haspopup="dialog"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button></nav></div></header>
 <main id="main">
 <div class="heading"><div><h1>AI Lab Live</h1><p>Share ideas, ask questions and test improvements to Gantum.</p></div><a class="subtle" href="gtc.html">GTC activity ↗</a></div>
 <section class="box" id="gate"><h2 id="gateTitle">Checking your invitation…</h2>
@@ -49,4 +49,4 @@
 </aside>
 </div>
 </main>
-<script type="module" src="lab.js"></script></body></html>
+<script type="module" src="lab.js"></script><dialog id="look-panel" aria-labelledby="look-title"><form method="dialog"><h2 id="look-title">Display settings</h2><small>Saved in this browser.</small><label>Solid backgrounds<input type="checkbox" name="solid"></label><label>Larger reading text<input type="checkbox" name="large"></label><label>Compact spacing<input type="checkbox" name="compact"></label><div><a href="help.html">Help Center</a><button>Done</button></div></form></dialog></body></html>
