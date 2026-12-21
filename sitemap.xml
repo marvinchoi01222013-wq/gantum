@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://marvinchoi01222013-wq.github.io/gantum/</loc>
-  </url>
-  <url>
-    <loc>https://marvinchoi01222013-wq.github.io/gantum/help.html</loc>
-  </url>
-  <url>
-    <loc>https://marvinchoi01222013-wq.github.io/gantum/gtc.html</loc>
-  </url>
+  <url><loc>https://marvinchoi01222013-wq.github.io/gantum/</loc></url>
+  <url><loc>https://marvinchoi01222013-wq.github.io/gantum/getting-started.html</loc></url>
+  <url><loc>https://marvinchoi01222013-wq.github.io/gantum/messaging.html</loc></url>
+  <url><loc>https://marvinchoi01222013-wq.github.io/gantum/groups.html</loc></url>
+  <url><loc>https://marvinchoi01222013-wq.github.io/gantum/calls.html</loc></url>
+  <url><loc>https://marvinchoi01222013-wq.github.io/gantum/circle.html</loc></url>
+  <url><loc>https://marvinchoi01222013-wq.github.io/gantum/discover-guide.html</loc></url>
+  <url><loc>https://marvinchoi01222013-wq.github.io/gantum/safety.html</loc></url>
+  <url><loc>https://marvinchoi01222013-wq.github.io/gantum/guidelines.html</loc></url>
+  <url><loc>https://marvinchoi01222013-wq.github.io/gantum/privacy.html</loc></url>
+  <url><loc>https://marvinchoi01222013-wq.github.io/gantum/about.html</loc></url>
+  <url><loc>https://marvinchoi01222013-wq.github.io/gantum/updates.html</loc></url>
+  <url><loc>https://marvinchoi01222013-wq.github.io/gantum/faq.html</loc></url>
+  <url><loc>https://marvinchoi01222013-wq.github.io/gantum/help.html</loc></url>
+  <url><loc>https://marvinchoi01222013-wq.github.io/gantum/gtc.html</loc></url>
 </urlset>
