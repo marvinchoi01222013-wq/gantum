@@ -2,7 +2,7 @@ import {auth,db,onAuthStateChanged,signOut,ensureProfile,watchOwn,watchBlocks,bl
 import {watchFollowing,changeFollow,memberLink} from "./follow.js";
 import {collection,doc,query,where,orderBy,documentId,limit,startAfter,getDoc,getDocs,getCountFromServer,setDoc,addDoc,updateDoc,deleteDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import {uploadsEnabled,uploadPreset,cloudName} from "./clips-config.js";
-import {guideClips,validateVideo,validCloudURL,visibleClips} from "./clips-model.js";
+import {guideClips,validateVideo,validCloudURL,visibleClips} from "./clips-model.js?v=20261221-playback2";
 const $=id=>document.getElementById(id), E=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el};
 const PAGE=15, clips=collection(db,"clipPosts"), comments=collection(db,"clipComments");
 let user,profile,creator=false,serverUploads=false,mode="guides",items=[],index=0,cursor=null,more=false,loading=false,epoch=0,renderEpoch=0,blocked=new Set(),following=new Set(),savedIds=new Set(),reportTarget=null,stops=[],busyUpload=false;
@@ -39,12 +39,20 @@ async function switchMode(next,append=false){
 }
 function removeCurrent(){items.splice(index,1);index=Math.max(0,Math.min(index,items.length-1));render()}
 function render(){
- const token=++renderEpoch;pause();const player=$("clipPlayer"),detail=$("clipDetail");player.replaceChildren();detail.replaceChildren();renderPager();const c=items[index];
+ const token=++renderEpoch;pause();const player=$("clipPlayer"),detail=$("clipDetail");player.replaceChildren();detail.replaceChildren();renderPager();const c=items[index];let currentVideo=null;
  if(!c){player.append(E("p","",loading?"Loading clips…":"No clips on this page."));detail.append(E("h2","",mode==="review"?"Review comments":"Nothing to watch yet"),E("p","",mode==="saved"?"Save a clip to find it here.":mode==="mine"?"Submitted videos appear here.":more?"Try the next page.":"Explore Gantum tips or another channel."));if(mode==="review"&&creator)reviewComments(detail,token);return}
- if((c.guide||validCloudURL(c.mediaUrl))&&c.status!=="rejected"&&c.status!=="withdrawn"){const video=E("video");if(c.guide){video.poster=c.mediaUrl.replace(/\.mp4$/,".jpg");for(const type of ["mp4","webm"]){const source=E("source");source.src=c.mediaUrl.replace(/\.mp4$/,"."+type);source.type="video/"+type;video.append(source)}}else video.src=c.mediaUrl;video.controls=true;video.playsInline=true;video.preload="metadata";video.setAttribute("aria-label",c.caption);video.addEventListener("error",()=>{if(token===renderEpoch)status("This video could not be loaded. Try again later or choose another clip.")});player.append(video);if("IntersectionObserver" in window){const observer=new IntersectionObserver(entries=>{if(!video.isConnected){observer.disconnect();return}if(!entries[0].isIntersecting)video.pause()},{threshold:.15});observer.observe(video)}}else player.append(E("p","","Video unavailable or withdrawn."));
+ if((c.guide||validCloudURL(c.mediaUrl))&&c.status!=="rejected"&&c.status!=="withdrawn"){const video=E("video");currentVideo=video;if(c.guide){
+ const url=type=>new URL(c.id+"."+type+"?v=20261221-playback2",document.baseURI).href;
+ video.poster=url("jpg");for(const type of ["mp4","webm"]){const source=E("source");source.src=url(type);source.type="video/"+type;video.append(source)}}else video.src=c.mediaUrl;video.controls=true;video.playsInline=true;video.preload="metadata";video.setAttribute("aria-label",c.caption);video.addEventListener("error",()=>{if(token===renderEpoch)status("This video could not be loaded. Try again later or choose another clip.")});player.append(video);if("IntersectionObserver" in window){const observer=new IntersectionObserver(entries=>{if(!video.isConnected){observer.disconnect();return}if(!entries[0].isIntersecting)video.pause()},{threshold:.15});observer.observe(video)}}else player.append(E("p","","Video unavailable or withdrawn."));
  const title=E("h2","",c.caption), author=E(c.guide?"span":"a","clip-author",c.guide?"Gantum · Official tutorial":"Gantum member");if(!c.guide){author.href=memberLink(c.uid);readProfile(c.uid).then(p=>{if(token===renderEpoch)author.textContent=label(p)}).catch(()=>{})}
  detail.append(title,author);if(c.guide)detail.append(E("p","",c.description));else detail.append(E("p","clip-state",({pending:"Awaiting review",approved:"Reviewed for community sharing",rejected:"Not approved",withdrawn:"Withdrawn"})[c.status]||"Unavailable"));
  const actions=E("div","clip-actions");detail.append(actions);
+ if(currentVideo){const v=currentVideo;const playButton=button("Play video",async()=>{
+  if(!v.paused){v.pause();return}
+  try{v.scrollIntoView({block:"nearest",inline:"nearest"});await v.play()}catch{status("Playback could not start. Try the direct video link or another browser.")}
+ });actions.append(playButton);v.addEventListener("play",()=>{playButton.textContent="Pause video"});v.addEventListener("pause",()=>{playButton.textContent="Play video"});v.addEventListener("ended",()=>{playButton.textContent="Play video"});
+ if(c.guide){const direct=E("a","btn secondary","Open tutorial directly");direct.href=new URL(c.id+".mp4?v=20261221-playback2",document.baseURI).href;direct.target="_blank";direct.rel="noopener";actions.append(direct)}
+ }
  if(c.guide||c.status==="approved"){
   const save=button(savedIds.has(c.id)?"Remove saved":"Save",async()=>{const ref=savedRef(c.id),s=await getDoc(ref);if(s.exists()){await deleteDoc(ref);savedIds.delete(c.id);if(mode==="saved"){removeCurrent();return}}else{await setDoc(ref,{createdAt:serverTimestamp()});savedIds.add(c.id)}save.textContent=savedIds.has(c.id)?"Remove saved":"Save";save.setAttribute("aria-pressed",String(savedIds.has(c.id)))},savedIds.has(c.id));actions.append(save);getDoc(savedRef(c.id)).then(s=>{if(token!==renderEpoch)return;if(s.exists())savedIds.add(c.id);else savedIds.delete(c.id);save.textContent=s.exists()?"Remove saved":"Save";save.setAttribute("aria-pressed",String(s.exists()))}).catch(()=>{});
   if(!c.guide){loadLike(c,actions,token);if(c.uid!==user.uid){const follow=button(following.has(c.uid)?"Following":"Follow",async()=>{const wanted=!following.has(c.uid);if(wanted&&!profile?.discoverable){status("Turn on Appear in Discover in My profile to follow.");return}await changeFollow(user.uid,c.uid,wanted);if(wanted)following.add(c.uid);else following.delete(c.uid);follow.textContent=following.has(c.uid)?"Following":"Follow";follow.setAttribute("aria-pressed",String(following.has(c.uid)))},following.has(c.uid));actions.append(follow,button("Hide / block",async()=>{if(!confirm("Block this member and hide their content from your view?"))return;await blockMember(user.uid,c.uid);blocked.add(c.uid);items=items.filter(x=>x.uid!==c.uid);index=Math.min(index,Math.max(0,items.length-1));render()}),button("Report",()=>openReport("clip",c.id)))}}
@@ -100,7 +108,7 @@ $("logout").onclick=async()=>{await signOut(auth);location.replace("signin.html"
 await auth.authStateReady();
 onAuthStateChanged(auth,async u=>{
  if(!u){stops.forEach(s=>s());pause();location.replace("signin.html");return}
- if(user?.uid===u.uid)return;user=u;$("logout").disabled=false;
+ if(user?.uid===u.uid)return;user=u;$("logout").disabled=false;await switchMode("guides");
  try{profile=await ensureProfile(u);avatar($("myAvatar"),profile);$("accountName").textContent=label(profile);
  const reserved=await getDoc(doc(db,"usernames","creatorofgantum"));creator=reserved.exists()&&reserved.data().uid===u.uid;
  document.querySelector('[data-mode="review"]').hidden=!creator;
@@ -109,6 +117,6 @@ onAuthStateChanged(auth,async u=>{
  stops.push(watchBlocks(u.uid,ids=>{blocked=ids;if(!["mine","review","guides"].includes(mode)){const before=items[index]?.id;items=items.filter(c=>c.guide||!blocked.has(c.uid));if(before!==items[index]?.id){index=Math.max(0,Math.min(index,items.length-1));render()}}},fail));
  stops.push(watchFollowing(u.uid,ids=>{following=ids;if(mode==="following"){items=items.filter(c=>following.has(c.uid));index=Math.max(0,Math.min(index,items.length-1));render()}},fail));
  try{await refreshSaved()}catch(e){fail(e)}
- $("uploadOpen").disabled=false;await switchMode("guides");
+ $("uploadOpen").disabled=false;
  }catch(e){fail(e)}
 });
