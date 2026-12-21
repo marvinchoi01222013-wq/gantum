@@ -1,7 +1,7 @@
 // Bounded read-only checks for Gantum's own static source pages.
 // No external crawling, authenticated requests, account actions, or live data.
-export const PAGES=Object.freeze(['index.html','chat.html','discover.html','social.html','profile.html','member.html','credits.html','signin.html','signup.html','privacy.html','terms.html']);
-export const ASSETS=Object.freeze(['messages.js','calls.js','account.js','follow.js','community.js','community.css','profile.js','member.js','credits.js','credits.css','recognition.js','ai-lab.js','ai-lab-worker.js','site-audit.js','credits-demo.js']);
+export const PAGES=Object.freeze(['index.html','chat.html','discover.html','social.html','profile.html','member.html','credits.html','signin.html','signup.html','privacy.html','terms.html','gtc.html','lab.html','help.html','guidelines.html']);
+export const ASSETS=Object.freeze(['messages.js','calls.js','account.js','follow.js','community.js','community.css','profile.js','member.js','credits.js','credits.css','recognition.js','ai-lab.js','ai-lab-worker.js','site-audit.js','credits-demo.js','lab.css','lab.js','lab-core.js','lab-data.js','gtc.js','favicon.png']);
 export const MAX_PAGES=3,MAX_HEAD_REQUESTS=8,MAX_SOURCE_BYTES=350000;
 const tidy=(value,max=100)=>String(value??'').replace(/\s+/g,' ').trim().slice(0,max);
 const finding=(page,level,code,message)=>({page,level,code,message});

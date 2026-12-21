@@ -1,7 +1,8 @@
 // Account-linked non-monetary recognition. Firestore rules independently
 // enforce fixed grants and the global cap; no trust in browser balances.
+import {starRecords} from './lab-core.js';
 import {db} from './account.js';
-import {collection,doc,getDocs,getDocFromServer,getAggregateFromServer,sum,query,orderBy,limit,onSnapshot,writeBatch,increment,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+import {collection,doc,getDocs,getDocFromServer,getAggregateFromServer,sum,where,getCountFromServer,query,orderBy,limit,onSnapshot,writeBatch,increment,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 export const MAX_POINTS=1_220_000;
 export const WELCOME_UNITS=1;
 export const KUDOS_UNITS=10;
@@ -29,3 +30,22 @@ async function award(actor,recipient,kind){
 }
 export const activateCredits=uid=>award(uid,uid,'welcome');
 export const sendKudos=(actor,recipient)=>award(actor,recipient,'kudos');
+
+export async function readKudos(uid){
+ requireUid(uid);
+ return (await getCountFromServer(query(events(uid),where('kind','==','kudos')))).data().count;
+}
+export async function hasPassed(uid){
+ requireUid(uid);
+ return (await getDocFromServer(receipt(uid,'sent_star'))).exists();
+}
+export async function passStar(actor,recipient){
+ const log=doc(collection(db,'publicGtc'));
+ const records=starRecords(actor,recipient,log.id,serverTimestamp());
+ const batch=writeBatch(db);
+ batch.set(receipt(actor,'sent_star'),records.out);
+ batch.set(receipt(recipient,'star_'+actor),records.in);
+ batch.set(log,records.public);
+ await batch.commit();
+ return log.id;
+}

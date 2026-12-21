@@ -64,9 +64,16 @@ function renderContacts(){
  if(!me)return;const root=$("contactList");root.replaceChildren();const keyword=$("search").value.trim().toLowerCase().replace(/^@/,"");const rows=conversationRows().filter(r=>(r.title+" "+r.subtitle).toLowerCase().includes(keyword));
  for(const [type,label] of [["direct","Direct messages"],["group","Groups"]]){
   const matches=rows.filter(r=>r.type===type);root.append(element("div","sectionlabel",label));
-  const showLab=type==="group"&&myProfile?.username?.toLowerCase()==="creatorofgantum"&&(!keyword||("private ai lab scripted test group".includes(keyword)));
-  if(showLab){const item=element("button","contact");item.type="button";item.setAttribute("aria-label","AI Lab — private scripted test group");const info=element("div","cinfo");info.append(element("div","cname","AI Lab"),element("div","cemail","Private · scripted demo"));item.append(avatarFor("AI Lab",true),info);item.onclick=()=>{location.href="credits.html#aiLab"};root.append(item)}
-  if(!matches.length){if(!showLab)root.append(element("div","emptylist",keyword?"No matching conversations.":type==="group"?"No groups yet. Create one with the group button.":"No contacts yet. Add someone to start chatting."));continue}
+  const showLive=type==="group"&&(!keyword||"ai lab live gantum discussion room".includes(keyword));
+  if(showLive){
+    const item=element("button","contact"),info=element("div","cinfo");
+    item.type="button";item.setAttribute("aria-label","AI Lab Live — invited members and AI");
+    info.append(element("div","cname","AI Lab Live"),element("div","cemail","Invited members · AI reviewers"));
+    item.append(avatarFor("AI Lab Live",true),info);item.onclick=()=>{location.href="lab.html"};root.append(item);
+  }
+  const showLab=type==="group"&&myProfile?.username?.toLowerCase()==="creatorofgantum"&&(!keyword||("private ai lab product review group".includes(keyword)));
+  if(showLab){const item=element("button","contact");item.type="button";item.setAttribute("aria-label","AI Lab — private AI review group");const info=element("div","cinfo");info.append(element("div","cname","AI Lab"),element("div","cemail","Private · local AI"));item.append(avatarFor("AI Lab",true),info);item.onclick=()=>{location.href="credits.html#aiLab"};root.append(item)}
+  if(!matches.length){if(!showLab&&!showLive)root.append(element("div","emptylist",keyword?"No matching conversations.":type==="group"?"No groups yet. Create one with the group button.":"No contacts yet. Add someone to start chatting."));continue}
   for(const row of matches){const item=element("button","contact"+(active?.id===row.id?" active":""));item.type="button";item.setAttribute("aria-label",row.title+", "+row.subtitle);if(active?.id===row.id)item.setAttribute("aria-current","true");const info=element("div","cinfo");info.append(element("div","cname",row.title),element("div","cemail",row.subtitle));const av=avatarFor(row.title,type==="group");if(type==="direct")paintAvatar(av,memberProfile(row.uid));item.append(av,info);item.onclick=()=>openConversation(row);root.append(item)}
  }
 }

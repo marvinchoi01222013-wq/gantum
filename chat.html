@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head>
+<head><meta name="robots" content="noindex"><link rel="icon" href="favicon.png">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f7f4">
 <title>Messages — Gantum</title>
 <style>
@@ -47,5 +47,5 @@ dialog{border:1px solid var(--line);border-radius:19px;background:white;color:va
 <dialog class="modal" id="confirmModal"><div class="modalhead"><h2 id="confirmTitle"></h2><button class="iconbtn" type="button" data-close="confirmModal" aria-label="Close" data-icon="close"></button></div><p id="confirmText"></p><div class="modal-buttons"><button class="smallbtn secondary" data-close="confirmModal">Cancel</button><button class="smallbtn dangerbtn" id="confirmAction"></button></div></dialog>
 <div class="pop hidden" id="popover" aria-label="Message actions"></div><div id="toast" class="toast hidden" role="status"></div>
 <dialog class="modal call-dialog" id="callDialog"><h2 class="call-title" id="callTitle">Call</h2><p class="call-state" id="callState" role="status"></p><div class="call-stage hidden" id="callStage"><div class="avatar" id="callAvatar">G</div><video class="call-remote-video hidden" id="remoteVideo" autoplay muted playsinline></video><video class="call-local-video hidden" id="localVideo" autoplay muted playsinline></video><audio id="remoteAudio" autoplay></audio></div><p class="call-privacy" id="callPrivacy">Test calls are peer-to-peer and can reveal your network IP address to the other participant. Call only people you know and trust. Camera and microphone are requested only after you choose to continue.</p><p class="call-error hidden" id="callError" role="status"></p><div class="call-buttons"><button class="primary" id="placeCall" type="button">Start call</button><button class="primary hidden" id="acceptCall" type="button">Accept</button><button class="smallbtn dangerbtn hidden" id="declineCall" type="button">Decline</button><button class="smallbtn secondary hidden" id="muteCall" type="button" aria-pressed="false">Mute</button><button class="smallbtn secondary hidden" id="cameraCall" type="button" aria-pressed="false">Camera off</button><button class="smallbtn secondary hidden" id="playRemote" type="button">Enable sound/video</button><button class="smallbtn dangerbtn" id="endCall" type="button">Cancel</button></div></dialog>
-<script type="module" src="messages.js?v=20261220-4"></script>
+<script type="module" src="messages.js?v=20261221-lab1"></script>
 </body></html>

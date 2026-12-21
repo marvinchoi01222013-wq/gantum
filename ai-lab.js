@@ -1,5 +1,5 @@
 // Private QA discussion grounded in bounded static checks. No model tools.
-import {auditWebsite} from "./site-audit.js?v=1";
+import {auditWebsite} from "./site-audit.js?v=2";
 export const creatorHandle=name=>typeof name==='string'&&name.toLowerCase().replace(/^@/,'')==='creatorofgantum';
 export const AGENTS=Object.freeze([
  {name:'Piper',initial:'P',role:'Onboarding reviewer',focus:'Review navigation, labels and the new-member flow.'},
@@ -13,7 +13,7 @@ export const REVIEW_MODES=Object.freeze({quick:[0,2,3],full:[0,1,2,3,4,5]});
 export const TOPICS=Object.freeze({
  welcome:{label:'New member experience',pages:['index.html','chat.html','profile.html'],task:'Review new-member onboarding, navigation text and settings discoverability.'},
  discover:{label:'Discover and profiles',pages:['discover.html','member.html','profile.html'],task:'Review Discover tabs, public profile labels and the clarity of feed navigation.'},
- credits:{label:'Community recognition',pages:['credits.html','profile.html'],task:'Review the clarity of non-monetary recognition, private point display and creator-only kudos.'},
+ credits:{label:'Community recognition',pages:['credits.html','gtc.html','lab.html'],task:'Review the clarity of non-monetary recognition, private point display and creator-only kudos.'},
  calls:{label:'Messages and call controls',pages:['chat.html','social.html','profile.html'],task:'Review the static messaging screen, call controls, labels and related UI; suggest human tests for actual media and network behavior.'},
  safety:{label:'Privacy and accessibility',pages:['chat.html','discover.html','profile.html'],task:'Review reporting, blocking, privacy labels and keyboard/screen-reader accessibility.'}
 });
@@ -40,7 +40,7 @@ export function cleanResponse(value){
  return text;
 }
 export class LocalEngine{
- constructor(workerFactory=()=>new Worker(new URL('./ai-lab-worker.js?v=1',import.meta.url),{type:'module'})){this.workerFactory=workerFactory;this.worker=null;this.pending=null;this.counter=0;}
+ constructor(workerFactory=()=>new Worker(new URL('./ai-lab-worker.js?v=2',import.meta.url),{type:'module'})){this.workerFactory=workerFactory;this.worker=null;this.pending=null;this.counter=0;}
  async generate(model,messages,onProgress=()=>{}){
   if(this.pending)throw Error('A reply is already being generated.');if(!MODELS[model])throw Error('Choose a supported model.');
   if(!this.worker){this.worker=this.workerFactory();this.worker.onmessage=e=>this.handle(e.data);this.worker.onerror=()=>this.stop('The local AI engine could not start. Check your browser and connection.');this.worker.onmessageerror=()=>this.stop('The local AI engine returned an invalid message.');}
