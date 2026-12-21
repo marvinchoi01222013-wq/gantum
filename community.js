@@ -1,6 +1,6 @@
 import {watchFollowing,changeFollow,memberLink} from "./follow.js";
 import {auth,db,onAuthStateChanged,signOut,ensureProfile,readProfile,watchOwn,watchBlocks,blockMember,avatar,label,safeURL,connectionError} from "./account.js";
-import {doc,collection,query,where,orderBy,documentId,limit,startAfter,onSnapshot,getDocs,addDoc,updateDoc,deleteDoc,deleteField,FieldPath,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import {doc,collection,query,where,orderBy,documentId,limit,startAfter,onSnapshot,getDocs,addDoc,updateDoc,deleteDoc,deleteField,FieldPath,serverTimestamp,getCountFromServer} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const $=id=>document.getElementById(id), page=document.body.dataset.page, discover=page==="discover";
 const E=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el};
 const icons={chat:'<path d="M20 11.5a8 8 0 0 1-8.5 8L4 21l1.5-5A8 8 0 1 1 20 11.5Z"/>',circle:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/>',discover:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/>',profile:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>'};
@@ -18,7 +18,7 @@ function askReport(type,id){showAction("Report "+(type==="profile"?"profile":"po
 async function toggleFollow(uid){
  if(!user||uid===user.uid||blocked.has(uid)||followBusy.has(uid))return;const wanted=!following.has(uid);
  if(wanted&&!profile?.discoverable){feedback(view==="members"?"memberFeedback":"feedback","Turn on Appear in Discover in My profile to follow people.",true);return}
- followBusy.add(uid);renderMembers();try{await changeFollow(user.uid,uid,wanted);if(wanted)following.add(uid);else following.delete(uid);if(view==="following")startFollowingFeed()}catch(e){feedback(view==="members"?"memberFeedback":"feedback",connectionError(e),true)}finally{followBusy.delete(uid);renderMembers()}
+ followBusy.add(uid);renderMembers();try{await changeFollow(user.uid,uid,wanted);if(wanted)following.add(uid);else following.delete(uid);if(discover){const entry=directory.find(p=>p.uid===uid);if(entry){try{entry.verifiedFollowers=(await getCountFromServer(query(collection(db,"follows"),where("to","==",uid)))).data().count}catch{entry.verifiedFollowers=null}}}if(view==="following")startFollowingFeed()}catch(e){feedback(view==="members"?"memberFeedback":"feedback",connectionError(e),true)}finally{followBusy.delete(uid);renderMembers()}
 }
 function followButton(uid){const b=button(following.has(uid)?"Following":"Follow",following.has(uid)?"secondary follow-button following":"follow-button",()=>toggleFollow(uid));b.disabled=followBusy.has(uid);b.setAttribute("aria-pressed",String(following.has(uid)));return b}
 function stopFollowingFeed(){followingGeneration++;for(const stop of followingStops)stop();followingStops=[];followingBuckets.clear();followingLoading=false}
@@ -59,13 +59,32 @@ $("publish").onclick=async()=>{if(!user||!profile||publishing||!blocksReady||(di
 };
 function renderMembers(){
  if(!discover||!blocksReady)return;const grid=$("memberGrid"),q=$("memberSearch").value.trim().toLowerCase().replace(/^@/,"");grid.replaceChildren();const members=directory.filter(p=>!blocked.has(p.uid)&&(label(p)+" "+p.username).toLowerCase().includes(q));
+ const nameOrder=(a,b)=>label(a).localeCompare(label(b),undefined,{sensitivity:"base"})||a.uid.localeCompare(b.uid);
+ const sort=$("memberSort").value;
+ members.sort((a,b)=>sort==="az"?nameOrder(a,b):sort==="za"?nameOrder(b,a):sort==="updated"?(b.updatedAt?.toMillis?.()||0)-(a.updatedAt?.toMillis?.()||0)||nameOrder(a,b):(b.verifiedFollowers??-1)-(a.verifiedFollowers??-1)||nameOrder(a,b));
  if(!members.length){grid.append(E("div","card empty",q?"No matches among loaded members.":"No discoverable members yet."));return}
- for(const p of members){const card=E("article","member"),top=E("div","member-top"),av=E("div","avatar"),info=E("div","member-info");avatar(av,p);info.append(E("div","member-name",label(p)+(p.uid===user.uid?" (you)":"")),E("div","member-handle","@"+p.username));const chip=statusChip(p);if(chip)info.append(chip);const link=E("a","member-profile-link");link.href=memberLink(p.uid);link.append(av,info);top.append(link);card.append(top,E("div","status-message",p.statusMessage||""));const actions=E("div","member-actions");if(p.uid!==user.uid){actions.append(followButton(p.uid),button("Block","secondary",()=>askBlock(p.uid,label(p))),button("Report","secondary",()=>askReport("profile",p.uid)))}else{const link=E("a","btn secondary small","Edit profile");link.href="profile.html";actions.append(link)}card.append(actions);grid.append(card)}
+ for(const p of members){const card=E("article","member"),top=E("div","member-top"),av=E("div","avatar"),info=E("div","member-info");avatar(av,p);info.append(E("div","member-name",label(p)+(p.uid===user.uid?" (you)":"")),E("div","member-handle","@"+p.username));info.append(E("div","member-handle",p.verifiedFollowers==null?"Follower count unavailable":p.verifiedFollowers.toLocaleString()+(p.verifiedFollowers===1?" follower":" followers")));const chip=statusChip(p);if(chip)info.append(chip);const link=E("a","member-profile-link");link.href=memberLink(p.uid);link.append(av,info);top.append(link);card.append(top,E("div","status-message",p.statusMessage||""));const actions=E("div","member-actions");if(p.uid!==user.uid){actions.append(followButton(p.uid),button("Block","secondary",()=>askBlock(p.uid,label(p))),button("Report","secondary",()=>askReport("profile",p.uid)))}else{const link=E("a","btn secondary small","Edit profile");link.href="profile.html";actions.append(link)}card.append(actions);grid.append(card)}
 }
 async function loadMembers(reset=false){
- if(membersLoading||membersDone&&!reset)return;membersLoading=true;if(reset){directory=[];lastMember=null;membersDone=false;renderMembers()}feedback("memberFeedback","Loading members…");$("moreMembers").disabled=true;try{const clauses=[where("discoverable","==",true),orderBy(documentId()),limit(30)];if(lastMember)clauses.push(startAfter(lastMember));const s=await getDocs(query(collection(db,"profiles"),...clauses));for(const d of s.docs){const profile={...d.data(),uid:d.id};cache.set(d.id,profile);if(!directory.some(p=>p.uid===d.id))directory.push(profile)}lastMember=s.docs.at(-1)||lastMember;membersDone=s.size<30;renderMembers();feedback("memberFeedback","");hidden("moreMembers",membersDone)}catch(e){feedback("memberFeedback",connectionError(e),true);hidden("moreMembers",false)}finally{membersLoading=false;$("moreMembers").disabled=false}
+ if(membersLoading||membersDone&&!reset)return;membersLoading=true;if(reset){directory=[];lastMember=null;membersDone=false;renderMembers()}
+ feedback("memberFeedback","Checking actual follow records…");$("moreMembers").disabled=true;$("refreshMembers").disabled=true;
+ try{
+  // Up to 60 profiles per request; load subsequent pages to expand the ranked set.
+  const clauses=[where("discoverable","==",true),orderBy(documentId()),limit(60)];if(lastMember)clauses.push(startAfter(lastMember));
+  const s=await getDocs(query(collection(db,"profiles"),...clauses));
+  const fresh=s.docs.map(d=>({...d.data(),uid:d.id}));
+  for(let i=0;i<fresh.length;i+=6){
+   await Promise.all(fresh.slice(i,i+6).map(async p=>{try{p.verifiedFollowers=(await getCountFromServer(query(collection(db,"follows"),where("to","==",p.uid)))).data().count}catch{p.verifiedFollowers=null}}));
+  }
+  for(const p of fresh){cache.set(p.uid,p);if(!directory.some(d=>d.uid===p.uid))directory.push(p)}
+  lastMember=s.docs.at(-1)||lastMember;membersDone=s.size<60;renderMembers();
+  const failed=directory.filter(p=>p.verifiedFollowers==null).length;
+  feedback("memberFeedback",membersDone?"Ranked across all "+directory.length+" loaded public profiles." : "Partial ranking: "+directory.length+" public profiles loaded. Load the next page to include more members." + (failed?" Some counts are unavailable.":""));
+  if(failed&&membersDone)feedback("memberFeedback","All "+directory.length+" public profiles loaded; "+failed+" follower counts unavailable and placed last.");
+  hidden("moreMembers",membersDone)
+ }catch(e){feedback("memberFeedback",connectionError(e),true);hidden("moreMembers",false)}finally{membersLoading=false;$("moreMembers").disabled=false;$("refreshMembers").disabled=false}
 }
-if(discover){$("feedTab").onclick=()=>setView("all");$("followingTab").onclick=()=>setView("following");$("videosTab").onclick=()=>setView("videos");$("membersTab").onclick=()=>setView("members");$("moreMembers").onclick=()=>loadMembers();$("memberSearch").oninput=renderMembers;$("morePosts").onclick=()=>{publicLimit+=50;startPublicFeed()}}
+if(discover){$("feedTab").onclick=()=>setView("all");$("followingTab").onclick=()=>setView("following");$("videosTab").onclick=()=>setView("videos");$("membersTab").onclick=()=>setView("members");$("moreMembers").onclick=()=>loadMembers();$("memberSearch").oninput=renderMembers;$("memberSort").onchange=renderMembers;$("refreshMembers").onclick=()=>loadMembers(true);$("morePosts").onclick=()=>{publicLimit+=50;startPublicFeed()}}
 $("logout").onclick=async()=>{try{await signOut(auth);location.replace("signin.html")}catch(e){feedback("feedback",connectionError(e),true)}};
 await auth.authStateReady();
 onAuthStateChanged(auth,async u=>{if(!u){for(const stop of unsubs)stop();feedUnsub?.();stopFollowingFeed();location.replace("signin.html");return}if(user?.uid===u.uid)return;user=u;$("logout").disabled=false;try{const p=await ensureProfile(u);setProfile(p);unsubs.push(watchOwn(u.uid,setProfile,e=>feedback("feedback",connectionError(e),true)));unsubs.push(watchBlocks(u.uid,ids=>{blocked=ids;blocksReady=true;renderPosts();if(discover){renderMembers();if(view==="following")startFollowingFeed()}updatePublish()},e=>feedback("feedback",connectionError(e),true)));if(discover){unsubs.push(watchFollowing(u.uid,ids=>{following=ids;renderMembers();if(view==="following")startFollowingFeed()},e=>feedback("feedback",connectionError(e),true)));startPublicFeed()}else{unsubs.push(onSnapshot(collection(db,"users",u.uid,"contacts"),s=>{contacts=s.docs.map(d=>({...d.data(),uid:d.id}));contactsReady=true;updatePublish()},e=>feedback("feedback",connectionError(e),true)));startCircleFeed()}}catch(e){$("posts").replaceChildren(E("div","card empty",connectionError(e)))}});
