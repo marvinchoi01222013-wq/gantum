@@ -16,7 +16,7 @@
  document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&!menu.hidden&&!nav.hidden){navState(false);menu.focus()}
  });
- document.addEventListener('click',e=>{if(!menu.contains(e.target))navState(false)});
+ document.addEventListener('click',e=>{if(!menu.contains(e.target)&&(!nav.contains(e.target)||e.target.closest('a')))navState(false)});
  document.addEventListener('focusin',e=>{if(!nav.contains(e.target)&&!menu.contains(e.target))navState(false)});
  const picture=byId('picture');
  if(picture){
@@ -34,13 +34,13 @@
  if(finder){
   const query=byId('query'),clear=byId('clear'),status=byId('hits');
   const topics=[...document.querySelectorAll('[data-search]')];
-  const words=value=>value.toLowerCase().replace(/[’']/g,'').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const words=value=>value.normalize('NFKD').toLowerCase().replace(/sign[ -]?in|log[ -]?in/g,'login').replace(/wi[ -]?fi/g,'wifi').replace(/[’']/g,'').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const index=topics.map(t=>words([...t.querySelectorAll('h2,h3,p,summary')].map(s=>s.textContent).join(' ')+' '+t.dataset.search+' '+t.id));
   const skip=new Set('i a my for it is to the do how on in an with of can why does what wont cant'.split(' '));
   function filter(){
    const raw=words(query.value);
    const terms=raw.filter(t=>!skip.has(t));
-   const tokens=(terms.length?terms:raw).map(t=>t.length>4?t.replace(/s$/,''):t);
+   const tokens=(terms.length?terms:raw).map(t=>t.length>3&&!t.endsWith('ss')?t.replace(/s$/,''):t);
    let count=0;
    topics.forEach((el,i)=>{el.hidden=!tokens.every(t=>index[i].some(w=>w.startsWith(t)));if(!el.hidden)count++});
    for(const group of document.querySelectorAll('[data-group]'))group.hidden=!group.querySelector('[data-search]:not([hidden])');

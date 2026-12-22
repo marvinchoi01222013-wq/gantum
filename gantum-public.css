@@ -388,3 +388,37 @@ https://images.unsplash.com/photo-1539635278303-d4002c07eae3
 https://images.unsplash.com/photo-1529156069898-49953e39b3ac
 https://images.unsplash.com/photo-1469474968028-56623f02e42e
 */
+
+/* Public guides only */
+.sample{padding:clamp(18px,3vw,30px);margin:22px 0;border-radius:22px;background:linear-gradient(120deg,#e1f2e5,#f0f5ec);border:1px solid var(--line)}
+.sample ul{margin:14px 0 20px;padding:0;list-style:none}
+.sample li{border-radius:12px;margin:8px 0;padding:12px 18px;background:#ffffffd9}
+.more,.trail,.lead h1,.end a,.result h3,.copy h2{overflow-wrap:anywhere}
+.trail{flex-wrap:wrap;row-gap:.4rem}
+.copy .next a,.asideNav a,.end a,.notes a,.trail a{min-height:28px}
+.copy .next a{padding-block:6px}
+.copy video{display:block;width:100%;height:auto;aspect-ratio:9/16;object-fit:contain;background:#10382c;border-radius:18px;margin-bottom:14px}
+.tips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px clamp(16px,4vw,44px);margin-top:30px}
+.tips article{min-width:0}
+.tips h3{margin-bottom:8px}
+.tips p{font-size:16px}
+.handoff{display:grid;grid-template-columns:1fr 1fr;gap:34px;padding:clamp(24px,4vw,56px);border:1px solid #c4dfcc;border-radius:32px;background:linear-gradient(120deg,#e2f2e6,#f2f7ee);align-items:center}
+.handoff h2{font-size:clamp(32px,4vw,52px);max-width:14ch}
+.handoff p{margin:18px 0 24px;font-size:18px}
+.handoff .example{border:1px solid white;background:#ffffffce;box-shadow:0 14px 36px #14472f0e;border-radius:22px;padding:clamp(20px,3vw,36px);transform:rotate(1deg)}
+.example strong{font-size:22px;line-height:1.3;letter-spacing:-.04em;display:block;margin:8px 0 20px}
+.example span{font-size:14px;color:#355347;font-weight:620}
+.example div{border:1px solid #c7dece;border-radius:12px;margin-top:10px;padding:12px 16px;background:#f5faf6}
+.handoff+.banner{margin-top:60px}
+.result>:nth-child(2),.pitch,.copy,.topics,.end>div,.lead,.questions,.extra{min-width:0}
+.end a:not(.word),.base a{padding-block:4px}
+@media(max-width:800px){.handoff{grid-template-columns:1fr;gap:25px}.handoff .example{transform:none}.handoff h2{max-width:none}.asideNav a{padding:8px 0}}
+@media(max-width:540px){.tips{grid-template-columns:1fr}.tips video{max-width:265px;margin-inline:auto}.handoff{padding:20px;border-radius:22px}.handoff .btn{white-space:normal}.example strong{font-size:18px}}
+@media(prefers-reduced-transparency:reduce){.handoff .example{background:#fff}}
+@media print{.tips video,.handoff .example{display:none}.copy,.copy section{break-inside:auto}.copy h2{break-after:avoid}}
+
+/* Reserve the narrow-screen control before deferred navigation initializes. */
+@media (max-width:860px) and (scripting:enabled){
+ .bar:has(#toggle[hidden]) #primary{display:none}
+ .bar:has(#toggle[hidden]) .account::after{content:"";display:block;width:44px;height:44px}
+}
