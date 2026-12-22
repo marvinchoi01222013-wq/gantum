@@ -1,7 +1,7 @@
 import {auth,onAuthStateChanged,signOut,ensureProfile,avatar,label,connectionError} from './account.js';
 import {followCounts} from './follow.js';
-import {formatPoints,validUid,isActivated,readTotal,watchActivity,savedContacts,activateCredits,sendKudos,readKudos,hasPassed,passStar} from './recognition.js?v=2';
-import {creatorHandle,PrivateAILab} from './ai-lab.js?v=3';
+import {formatPoints,validUid,isActivated,readTotal,watchActivity,savedContacts,activateCredits,sendKudos,readKudos,hasPassed,passStar} from './recognition.js?v=spark1';
+import {creatorHandle,PrivateAILab} from './ai-lab.js?v=spark1';
 const $=id=>document.getElementById(id);
 const aiLab=new PrivateAILab($);
 const E=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};

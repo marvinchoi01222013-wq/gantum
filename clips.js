@@ -1,3 +1,4 @@
+import {createPaced} from './one.js';
 import {auth,db,onAuthStateChanged,signOut,ensureProfile,watchOwn,watchBlocks,blockMember,avatar,label,readProfile,connectionError} from "./account.js";
 import {watchFollowing,changeFollow,memberLink} from "./follow.js";
 import {collection,doc,query,where,orderBy,documentId,limit,startAfter,getDoc,getDocs,getCountFromServer,setDoc,addDoc,updateDoc,deleteDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
@@ -82,7 +83,7 @@ async function showComments(c,detail,token){
   const unique=new Map([...rows(s),...rows(m)].map(x=>[x.id,x]));list.replaceChildren();for(const x of unique.values()){if(blocked.has(x.uid))continue;const line=E("div","clip-comment"), name=E("small","","Member"+(x.status!=="approved"?" · "+x.status:""));line.append(name,E("p","",x.text));readProfile(x.uid).then(p=>name.textContent=label(p)+(x.status!=="approved"?" · "+x.status:"")).catch(()=>{});if(x.uid===user.uid||creator)line.append(button("Remove",async()=>{await deleteDoc(doc(db,"clipComments",x.id));line.remove()}));else line.append(button("Report",()=>openReport("comment",x.id)));list.append(line)}if(!list.childElementCount)list.textContent="No reviewed comments yet.";
  }catch(e){list.textContent="Comments could not be loaded."}
  if(token!==renderEpoch)return;
- const field=E("textarea");field.maxLength=300;field.placeholder="Write a comment for review…";field.setAttribute("aria-label","Comment");const b=button("Submit comment",async()=>{const text=field.value.trim();if(!text)return;await addDoc(comments,{clipId:c.id,uid:user.uid,text,status:"pending",createdAt:serverTimestamp()});field.value="";status("Comment submitted for review.");render()});area.append(field,b)
+ const field=E("textarea");field.maxLength=300;field.placeholder="Write a comment for review…";field.setAttribute("aria-label","Comment");const b=button("Submit comment",async()=>{const text=field.value.trim();if(!text)return;await createPaced(comments,{clipId:c.id,uid:user.uid,text,status:"pending",createdAt:serverTimestamp()},'comment');field.value="";status("Comment submitted for review.");render()});area.append(field,b)
 }
 async function reviewComments(detail,token){
  const box=E("section","clip-comments");box.append(E("h3","","Pending comments"),E("p","note","Review the first 30 pending comments. Refresh the channel to check the next items."));detail.append(box);
@@ -98,7 +99,7 @@ $("uploadForm").onsubmit=async e=>{e.preventDefault();if(busyUpload||!uploadsEna
  report("Uploading for review…");const form=new FormData();form.append("file",file);form.append("upload_preset",uploadPreset);
  const res=await fetch("https://api.cloudinary.com/v1_1/"+cloudName+"/video/upload",{method:"POST",body:form});const data=await res.json();if(!res.ok||!validCloudURL(data.secure_url))throw Error("Upload failed; check the dedicated preset.");
  if(!Number.isInteger(data.bytes)||data.bytes<=0||data.bytes>20*1024*1024||!Number.isFinite(data.duration)||data.duration<1||data.duration>60)throw Error("Uploaded video rejected: size or duration limit.");
- await addDoc(clips,{uid:user.uid,caption,mediaUrl:data.secure_url,duration:data.duration,bytes:data.bytes,commentsOpen:$("commentsOpen").checked,status:"pending",createdAt:serverTimestamp()});
+ await createPaced(clips,{uid:user.uid,caption,mediaUrl:data.secure_url,duration:data.duration,bytes:data.bytes,commentsOpen:$("commentsOpen").checked,status:"pending",createdAt:serverTimestamp()},'clip');
  $("uploadForm").reset();$("uploadDialog").close();await switchMode("mine");status("Submitted. Your clip is not in the community feed until approved.");
  }catch(err){report(err.message?.startsWith("Choose")||err.message?.startsWith("Add")?err.message:"Submission failed. Check the upload preset and rules. If media uploaded but the submission failed, ask the administrator to remove it.")}finally{busyUpload=false;$("submitClip").disabled=false;$("cancelUpload").disabled=false}};
 $("previousClip").onclick=()=>{if(index>0){index--;render()}};$("nextClip").onclick=()=>{if(index<items.length-1){index++;render()}};
