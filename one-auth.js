@@ -21,6 +21,6 @@ $("form").onsubmit=e=>{e.preventDefault();run(signup?"Creating your account…":
  creating=true;
  try{const {user}=await createUserWithEmailAndPassword(auth,email,password);
  await Promise.allSettled([updateProfile(user,{displayName:$("name").value.trim().slice(0,60)}),sendEmailVerification(user)]);
- location.replace("hub.html#settings")}finally{creating=false}
+ location.replace("hub.html#pulse")}finally{creating=false}
 })};
-onAuthStateChanged(auth,u=>{if(u&&!creating)location.replace('chat.html')});
+onAuthStateChanged(auth,u=>{if(u&&!creating)location.replace('hub.html#pulse')});

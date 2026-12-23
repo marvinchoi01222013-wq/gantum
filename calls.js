@@ -34,7 +34,7 @@ export class CallController{
  openDialog(){if(!$("callDialog").open)$("callDialog").showModal()}
  render(s,message){
   if(this.session!==s)return;const before=s.phase==="confirm"||s.phase==="incoming",incoming=s.phase==="incoming",hasStream=!!s.stream;
-  $("callTitle").textContent=(s.kind==="video"?"Video call":"Voice call")+" · "+(s.profile?label(s.profile):"Contact");$("callState").textContent=message;
+  $("callDialog").dataset.wide=String(s.kind==="video"&&!before);$("callTitle").textContent=(s.kind==="video"?"Video call":"Voice call")+" · "+(s.profile?label(s.profile):"Contact");$("callState").textContent=message;
   avatar($("callAvatar"),s.profile||{});hide("callPrivacy",!before);hide("callStage",before);hide("placeCall",s.phase!=="confirm");hide("acceptCall",!incoming);hide("declineCall",!incoming);hide("endCall",incoming);hide("muteCall",!hasStream);hide("cameraCall",s.phase!=="connected"||!hasStream||s.kind!=="video");$("endCall").textContent=before?"Cancel":"End call";$("placeCall").disabled=false;$("acceptCall").disabled=false;
   hide("callError");this.updateMediaButtons(s)
  }
@@ -213,7 +213,7 @@ export class CallController{
   $("localVideo").srcObject=null;$("remoteVideo").srcObject=null;$("remoteAudio").srcObject=null;hide("remoteVideo");hide("localVideo");hide("playRemote");hide("callAvatar",false);s.phase="closed";
  }
  finished(s,text){
-  this.cleanup(s);if(this.session!==s)return;this.session=null;$("callState").textContent=text;for(const id of ["placeCall","acceptCall","declineCall","muteCall","cameraCall","playRemote"])hide(id);hide("callStage");hide("callPrivacy");hide("callError");hide("endCall",false);$("endCall").textContent="Close";
+  this.cleanup(s);if(this.session!==s)return;this.session=null;$("callState").textContent=text;for(const id of ["placeCall","acceptCall","declineCall","muteCall","cameraCall","playRemote"])hide(id);$("callDialog").dataset.wide="false";hide("callStage");hide("callPrivacy");hide("callError");hide("endCall",false);$("endCall").textContent="Close";
  }
  async fail(s,text){if(this.session!==s)return;const ref=s.ref;this.finished(s,text);if(ref)await updateDoc(ref,this.terminalPatch(s,"ended")).catch(console.warn)}
  async hangup(state){

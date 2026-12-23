@@ -1,7 +1,7 @@
 import {auth,onAuthStateChanged,byUsername,watchBlocks} from './account.js';
 import {LocalEngine} from './ai-lab.js?v=3';
-import {buildPrompt,initialRoster,isRole,proposal,roles,safeDraft,unit} from './lab-core.js';
-import * as data from './lab-data.js';
+import {buildPrompt,initialRoster,isRole,proposal,roles,safeDraft,unit} from './lab-core.js?v=two';
+import * as data from './lab-data.js?v=two';
 
 const $=id=>document.getElementById(id);
 const node=(tag,cls='',text='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;return el};
@@ -93,7 +93,7 @@ function renderRoster(){
  const choice=$('ask').value;$('roster').replaceChildren();$('ask').replaceChildren(new Option('Room only',''));
  for(const name of roster.members.filter(isRole)){
   const count=roster.counts[name]||0,row=node('li');
-  row.append(node('strong','',name+' · '+roles[name][0]),node('small','',count+' joined · '+unit(Math.floor(count/3))+' GTC earned'));
+  row.append(node('strong','',name+' · '+roles[name][0]),node('small','',count+' joined'));
   $('roster').append(row);$('ask').append(new Option('Ask '+name+' · AI',name));
  }
  if(roster.members.includes(choice))$('ask').value=choice;hint();
@@ -223,8 +223,8 @@ $('approve').onclick=async()=>{
   let award=false;
   if(d.join)award=await data.publishGuest(d.source,d.text,d.model);
   else await data.publishReply(d.source,d.text,d.model);
-  if(!current(e))return;draft=null;say('engine',award?'Posted. '+d.source.agent+' earned 0.01 GTC.':'Posted to AI Lab Live.');
- }catch{if(current(e))say('engine','Could not publish. Check the connection, point limit and whether another tab already posted it.',true)}
+  if(!current(e))return;draft=null;say('engine','Posted to AI Lab Live.');
+ }catch{if(current(e))say('engine','Could not publish. Check the connection and whether another tab already posted it.',true)}
  finally{if(current(e)){busy=false;renderStudio();pump()}}
 };
 $('discard').onclick=()=>{if(busy)return;draft=null;say('engine','Draft discarded.');renderStudio();pump()};

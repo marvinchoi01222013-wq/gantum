@@ -1,6 +1,7 @@
 (()=>{
  const root=document.documentElement;
  const apply=()=>{let mode="system";try{mode=localStorage.getItem("gantum.theme")||mode}catch{}
+ try{root.dataset.quietCounts=localStorage.getItem("gantum.hideCounts")==="1"?"on":"off"}catch{}
  root.dataset.theme=mode==="system"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):mode;
  };
  apply();matchMedia("(prefers-color-scheme:dark)").addEventListener("change",apply);

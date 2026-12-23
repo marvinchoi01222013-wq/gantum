@@ -1,4 +1,4 @@
-import {CallController} from "./calls.js?v=one1";
+import {CallController} from "./calls.js?v=two";
 import {auth,db,onAuthStateChanged,signOut,ensureProfile,readProfile,byUsername,watchOwn,watchBlocks,blockMember,avatar as paintAvatar} from "./account.js";
 import { doc, setDoc, getDoc, collection, query, where, getDocs, addDoc, onSnapshot, orderBy, limitToLast, serverTimestamp, updateDoc, deleteDoc, deleteField, writeBatch, arrayRemove, FieldPath } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
@@ -64,7 +64,7 @@ function typeNow(){
 }
 function threadButtons(){
  const tools=$('chatListTools');tools.replaceChildren(action(archived?'Inbox':'Archive',()=>{archived=!archived;threadButtons();renderContacts()}));
- for(const [name,hash] of [['Saved','saved'],['Spaces','spaces'],['Requests','alerts']]){const a=element('a','one-link',name);a.href='hub.html#'+hash;tools.append(a)}
+ for(const [name,hash] of [['Saved','saved'],['Rooms','rooms'],['Requests','alerts']]){const a=element('a','one-link',name);a.href='hub.html#'+hash;tools.append(a)}
 }
 threadButtons();
 let linkRoom=new URLSearchParams(location.search).get('room'),linkMessage=new URLSearchParams(location.search).get('message');

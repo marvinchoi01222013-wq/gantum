@@ -38,10 +38,12 @@ export async function privateUpload(file){
  }finally{URL.revokeObjectURL(url)}
 }
 async function exportData(){
- const u=uid(),output={exportedAt:new Date().toISOString(),note:'Selected account records and latest 100 rows per personal collection. Shared content and media may require manual export.',collections:{}};
+ const u=uid(),output={exportedAt:new Date().toISOString(),note:'Selected account records and up to 100 rows per personal collection. Shared content and media may require manual export.',collections:{}};
  for(const key of ['users','profiles']){const s=await getDoc(ref(key,u));output[key]=s.data()||null}
- for(const key of ['contacts','blocks','prefs','threads','saved']){const s=await getDocs(query(col('users',u,key),limit(100)));output.collections[key]=s.docs.map(d=>({id:d.id,...d.data()}))}
- for(const key of ['posts','discoverPosts','clipPosts']){const s=await getDocs(query(col(key),where('uid','==',u),limit(100)));output.collections[key]=s.docs.map(d=>({id:d.id,...d.data()}))}
+ const pref=await getDoc(ref('users',u,'prefs','main'));
+ output.collections.prefs=pref.exists()?[{id:'main',...pref.data()}]:[];
+ for(const key of ['contacts','blocks','threads','saved','v2Pulse','v2Tickets']){const s=await getDocs(query(col('users',u,key),limit(100)));output.collections[key]=s.docs.map(d=>({id:d.id,...d.data()}))}
+ for(const key of ['posts','discoverPosts']){const s=await getDocs(query(col(key),where('uid','==',u),limit(100)));output.collections[key]=s.docs.map(d=>({id:d.id,...d.data()}))}
  return output;
 }
 export async function api(action,d={}){
@@ -76,7 +78,7 @@ export async function api(action,d={}){
  if(action==='flags'){await setDoc(ref('oneConfig','main'),{announcement:String(d.announcement||'').slice(0,280),spacePosts:!!d.spacePosts,discoverPosts:!!d.discoverPosts,calls:!!d.calls,updatedAt:now()});return {}}
  if(['invite','role','remove','leave','post','vote','complete','removeItem'].includes(action)){
   const r=ref('oneSpaces',d.room),item=()=>ref('oneSpaces',d.room,'items',d.id);
-  if(action==='invite'){const room=(await getDoc(r)).data();if(!room||room.createdBy!==u)throw Error('Only the Space owner can invite.');return invite('space',d.room,d.target,room.name)}
+  if(action==='invite'){const room=(await getDoc(r)).data();if(!room||room.createdBy!==u)throw Error('Only the Room owner can invite.');return invite('space',d.room,d.target,room.name)}
   if(action==='role'){await updateDoc(r,{mods:d.promote?arrayUnion(d.target):arrayRemove(d.target),updatedAt:now()});return {}}
   if(action==='remove'||action==='leave'){const t=action==='leave'?u:d.target;await updateDoc(r,{participants:arrayRemove(t),mods:arrayRemove(t),updatedAt:now()});return {}}
   if(action==='post'){
