@@ -422,3 +422,25 @@ html:has(body.g21){scrollbar-gutter:stable}
 @media(max-width:780px){
  .g21.ui-chat .layout{width:calc(100% - 2 * var(--gEdge));margin-inline:auto}
 }
+
+/* Gantum 2.2: session, composer and keyboard consistency */
+html.gSessionChanging body{visibility:hidden!important}
+.g21 .gPendingLink{display:block;margin:4px 8px 10px;padding:10px 12px;background:var(--soft);color:var(--shade);border-radius:12px;text-decoration:none;font-size:14px}
+.gSetup{max-width:min(440px,calc(100vw - 32px));border:1px solid #cbdcd3;border-radius:24px;padding:24px;background:#f8fcf9;color:#143b29;font:16px 'DM Sans',system-ui,sans-serif}
+.gSetup form,.gSetup label{display:grid;gap:10px}.gSetup form{gap:14px}.gSetup input,.gSetup button{font:inherit;padding:12px;border-radius:12px;border:1px solid #bfd0c7}
+.gSetup button[type=submit]{background:#126749;color:white}.gSetup::backdrop{background:#123c2b70}
+.g21 :is(a,button,input,textarea,select):focus-visible{outline:2px solid var(--shade);outline-offset:3px}
+.g21 #chatListTools{scrollbar-width:thin;flex-wrap:wrap;overflow:visible}
+.g21 .gRouteOverlay{pointer-events:none}
+@media(max-width:780px){body.g21.ui-chat{height:var(--keyboardHeight,100dvh);max-height:var(--keyboardHeight,100dvh)}.g21 .composer-shell{padding-bottom:max(8px,env(safe-area-inset-bottom))}.g21 .composer-shell textarea{font-size:16px}}
+
+.gSharedPlan{border:1px solid var(--line);box-shadow:none!important;padding:16px!important}
+.gPlanStatus{font-size:12px;color:var(--shade);background:var(--soft);border-radius:9px;padding:5px 8px}
+.gSharedPlan .one-line{align-items:center;flex-wrap:wrap}
+
+/* First-use prompt: no extra screen, no forced tour. */
+.g21 .gFirstSteps:not([hidden]){display:grid;gap:8px;padding:18px 20px;border:1px solid var(--line,#d9e5de);border-radius:19px;background:color-mix(in srgb,var(--surface,#fff) 85%,transparent)}
+.g21 .gFirstSteps[hidden]{display:none!important}.g21 .gFirstSteps h2{margin:0;font-size:1.15rem;line-height:1.3}.g21 .gFirstSteps p{margin:0}
+
+/* RC-final safety and responsive checks. */
+.gSharedPlan,.gSharedPlan>*{min-width:0;overflow-wrap:anywhere}.gPendingLink{overflow-wrap:anywhere}.g21 .gRoomLink{min-width:0}.gSharedPlan [aria-live]{overflow-wrap:anywhere}.g21 .one-layout,.g21 .layout,.g21 .shell{min-width:0}

@@ -1,4 +1,4 @@
-import {auth,db,readProfile,label} from './account.js';
+import {auth,db,readProfile,label} from './account.js?v=301';
 import {collection,doc,getDoc,getDocs,query,where,limit,orderBy,setDoc,updateDoc,deleteDoc,writeBatch,serverTimestamp,arrayUnion,arrayRemove,FieldPath} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 const ref=(...a)=>doc(db,...a), col=(...a)=>collection(db,...a), now=serverTimestamp, uid=()=>auth.currentUser?.uid;
 const roomRef=(kind,id)=>ref(kind==='group'?'conversations':'oneSpaces',id);
@@ -18,7 +18,8 @@ async function answer(id,accept){
  if(accept){
   if(i.kind==='contact'){
    for(const [a,z] of [[i.to,i.from],[i.from,i.to]])b.set(ref('users',a,'contacts',z),{uid:z,inviteId:id,createdAt:now()});
-  }else b.update(roomRef(i.kind,i.room),{participants:arrayUnion(uid()),updatedAt:now()});
+  }else if(i.kind==='space')b.update(roomRef(i.kind,i.room),new FieldPath('participants'),arrayUnion(uid()),new FieldPath('updatedAt'),now(),new FieldPath('joinedAt',uid()),now());
+  else b.update(roomRef(i.kind,i.room),{participants:arrayUnion(uid()),updatedAt:now()});
  }
  await b.commit();return {};
 }
@@ -87,7 +88,10 @@ export async function api(action,d={}){
    if(d.kind==='calendar')row.when=d.when;
    if(d.kind==='tasks')Object.assign(row,{assignee:d.assignee,done:false});
    if(d.photo)row.photo=d.photo;
-   return pacedCreate(doc(col('oneSpaces',d.room,'items')),row,'space');
+   const post=doc(col('oneSpaces',d.room,'items')),batch=writeBatch(db);
+   batch.set(ref('users',u,'pace','space'),{at:now(),id:post.id});batch.set(post,row);
+   batch.update(r,{lastPost:post.id,lastPostAt:now(),lastPostBy:u,updatedAt:now()});
+   await batch.commit();return {id:post.id};
   }
   if(action==='vote'){await updateDoc(item(),new FieldPath('votes',u),d.choice);return {}}
   if(action==='complete'){const s=await getDoc(item());await updateDoc(item(),{done:!s.data().done});return {}}

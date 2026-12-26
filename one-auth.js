@@ -1,4 +1,4 @@
-import {auth,onAuthStateChanged} from "./account.js";
+import {auth,onAuthStateChanged} from "./account.js?v=301";
 import {GoogleAuthProvider,signInWithPopup,signInWithRedirect,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,updateProfile,sendPasswordResetEmail} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 const $=id=>document.getElementById(id),signup=!!$("name"),provider=new GoogleAuthProvider();let busy=false,creating=false;
 provider.setCustomParameters({prompt:'select_account'});
@@ -21,6 +21,7 @@ $("form").onsubmit=e=>{e.preventDefault();run(signup?"Creating your account…":
  creating=true;
  try{const {user}=await createUserWithEmailAndPassword(auth,email,password);
  await Promise.allSettled([updateProfile(user,{displayName:$("name").value.trim().slice(0,60)}),sendEmailVerification(user)]);
- location.replace("hub.html#pulse")}finally{creating=false}
+ location.replace("chat.html")}finally{creating=false}
 })};
-onAuthStateChanged(auth,u=>{if(u&&!creating)location.replace('hub.html#pulse')});
+function returnToApp(){let next='chat.html';try{const v=sessionStorage.getItem('gantum.return');sessionStorage.removeItem('gantum.return');if(v&&/^(chat|hub|social|discover|member|profile)\.html(?:[?#].*)?$/.test(v)&&!/[\r\n\\]/.test(v))next=v}catch{}location.replace(next)}
+onAuthStateChanged(auth,u=>{if(u&&!creating)returnToApp()});

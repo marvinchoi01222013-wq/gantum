@@ -1,6 +1,6 @@
-import {api} from './one.js';
+import {api} from './one.js?v=301';
 // One-to-one WebRTC call signaling. No camera/mic use before an explicit user action.
-import {db,readProfile,avatar,label} from "./account.js";
+import {db,readProfile,avatar,label} from "./account.js?v=301";
 import {doc,collection,query,where,onSnapshot,setDoc,addDoc,updateDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const $=id=>document.getElementById(id),hide=(id,value=true)=>$(id).classList.toggle("hidden",value);
 const terminal=new Set(["ended","declined","cancelled","expired"]);
@@ -213,7 +213,7 @@ export class CallController{
   $("localVideo").srcObject=null;$("remoteVideo").srcObject=null;$("remoteAudio").srcObject=null;hide("remoteVideo");hide("localVideo");hide("playRemote");hide("callAvatar",false);s.phase="closed";
  }
  finished(s,text){
-  this.cleanup(s);if(this.session!==s)return;this.session=null;$("callState").textContent=text;for(const id of ["placeCall","acceptCall","declineCall","muteCall","cameraCall","playRemote"])hide(id);$("callDialog").dataset.wide="false";hide("callStage");hide("callPrivacy");hide("callError");hide("endCall",false);$("endCall").textContent="Close";
+  this.cleanup(s);if(this.session!==s)return;this.session=null;$("callState").textContent=text;for(const id of ["placeCall","acceptCall","declineCall","muteCall","cameraCall","playRemote"])hide(id);$("callDialog").dataset.wide="false";hide("callStage");hide("callPrivacy");hide("callError");hide("endCall",false);$("endCall").textContent="Back to conversation";
  }
  async fail(s,text){if(this.session!==s)return;const ref=s.ref;this.finished(s,text);if(ref)await updateDoc(ref,this.terminalPatch(s,"ended")).catch(console.warn)}
  async hangup(state){

@@ -6,7 +6,7 @@
  };
  apply();matchMedia("(prefers-color-scheme:dark)").addEventListener("change",apply);
  window.addEventListener("storage",apply);window.addEventListener("themechange",apply);
- if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("./gantum-sw.js",{scope:"./"}).catch(()=>{});
+ if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("./gantum-sw.js?v=301",{scope:"./"}).catch(()=>{});
  window.addEventListener('beforeinstallprompt',e=>{if(location.pathname.endsWith('/hub.html')){e.preventDefault();window.gantumInstall=e}});
  document.addEventListener("DOMContentLoaded",()=>{
  const panel=document.getElementById("look-panel");
@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const page=location.pathname.split('/').pop();
  const internal=new Set(['hub.html','chat.html','social.html','discover.html','profile.html','member.html']);
  if(!internal.has(page))return;
- const titles={pulse:'Pulse',matches:'Pulse',today:'Pulse',sync:'Pulse',plans:'Pulse',someday:'Pulse',rooms:'Rooms',spaces:'Rooms',together:'Together',replay:'Replay',memories:'Memories',capsules:'Capsules',alerts:'Notifications',saved:'Saved messages',calls:'Call history',settings:'Settings',feedback:'Help & feedback',tasks:'Shared tasks',polls:'Polls',gallery:'Albums',admin:'Control center'};
+ const titles={pulse:'Pulse',matches:'Pulse',today:'Pulse',sync:'Pulse',plans:'Pulse',someday:'Pulse',rooms:'Rooms',spaces:'Rooms',together:'Together',replay:'Replay',memories:'Memories',capsules:'Capsules',alerts:'Notifications',saved:'Saved messages',calls:'Call history',settings:'Settings',search:'Search',feedback:'Help & feedback',tasks:'Shared tasks',polls:'Polls',gallery:'Albums',admin:'Control center'};
  window.gantumRouteFrame=()=>{
   if(page!=='hub.html'||!document.body)return;
   const [key,id]=location.hash.slice(1).split('?')[0].split('/');
@@ -69,3 +69,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   clearTimeout(timer);timer=setTimeout(reset,12000);
  });
 })();
+
+if(location.pathname.endsWith('/chat.html')&&window.visualViewport){
+ const size=()=>document.documentElement.style.setProperty('--keyboardHeight',Math.floor(window.visualViewport.height)+'px');
+ visualViewport.addEventListener('resize',size);size()
+}

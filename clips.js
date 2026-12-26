@@ -1,9 +1,9 @@
-import {createPaced} from './one.js';
-import {auth,db,onAuthStateChanged,signOut,ensureProfile,watchOwn,watchBlocks,blockMember,avatar,label,readProfile,connectionError} from "./account.js";
-import {watchFollowing,changeFollow,memberLink} from "./follow.js";
+import {createPaced} from './one.js?v=301';
+import {auth,db,onAuthStateChanged,signOut,ensureProfile,watchOwn,watchBlocks,blockMember,avatar,label,readProfile,connectionError} from "./account.js?v=301";
+import {watchFollowing,changeFollow,memberLink} from "./follow.js?v=301";
 import {collection,doc,query,where,orderBy,documentId,limit,startAfter,getDoc,getDocs,getCountFromServer,setDoc,addDoc,updateDoc,deleteDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-import {uploadsEnabled,uploadPreset,cloudName} from "./clips-config.js";
-import {guideClips,validateVideo,validCloudURL,visibleClips} from "./clips-model.js?v=20261221-playback2";
+import {uploadsEnabled,uploadPreset,cloudName} from "./clips-config.js?v=301";
+import {guideClips,validateVideo,validCloudURL,visibleClips} from "./clips-model.js?v=301";
 const $=id=>document.getElementById(id), E=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el};
 const PAGE=15, clips=collection(db,"clipPosts"), comments=collection(db,"clipComments");
 let user,profile,creator=false,serverUploads=false,mode="guides",items=[],index=0,cursor=null,more=false,loading=false,epoch=0,renderEpoch=0,blocked=new Set(),following=new Set(),savedIds=new Set(),reportTarget=null,stops=[],busyUpload=false;

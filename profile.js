@@ -1,5 +1,5 @@
-import {followCounts,memberLink} from "./follow.js";
-import {auth,db,onAuthStateChanged,signOut,ensureProfile,readProfile,watchBlocks,unblockMember,avatar,label,saveProfile,makeAvatar,connectionError} from "./account.js";
+import {followCounts,memberLink} from "./follow.js?v=301";
+import {auth,db,onAuthStateChanged,signOut,ensureProfile,readProfile,watchBlocks,unblockMember,avatar,label,saveProfile,makeAvatar,connectionError} from "./account.js?v=301";
 import {doc,getDoc} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const $=id=>document.getElementById(id),E=(t,c,v)=>{const e=document.createElement(t);if(c)e.className=c;if(v!==undefined)e.textContent=v;return e};
 const icons={chat:'<path d="M20 11.5a8 8 0 0 1-8.5 8L4 21l1.5-5A8 8 0 1 1 20 11.5Z"/>',circle:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/>',discover:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/>',profile:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>'};

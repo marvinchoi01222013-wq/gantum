@@ -1,7 +1,7 @@
-import {auth,db,onAuthStateChanged} from './account.js';
+import {auth,db,onAuthStateChanged} from './account.js?v=301';
 import {doc,collection,query,where,onSnapshot} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
-import {watchActivity} from './spark-alerts.js';
-import {api,el,action,defaults,quiet,say,showDialog} from './one.js';
+import {watchActivity} from './spark-alerts.js?v=301';
+import {api,el,action,defaults,quiet,say,showDialog} from './one.js?v=301';
 const header=document.querySelector('.top .account');
 const bell=header?.querySelector('[data-g-bell]')||el('a','one-icon'),menu=header?.querySelector('[data-g-header-menu]')||el('button','one-icon'),counter=bell.querySelector('.one-count')||el('span','one-count');
 bell.href="hub.html#alerts";bell.setAttribute("aria-label","Notifications");
@@ -10,7 +10,7 @@ counter.hidden=true;bell.append(counter);menu.setAttribute("aria-label","Gantum 
 let stops=[];
 onAuthStateChanged(auth,async user=>{
  for(const stop of stops)stop();stops=[];counter.hidden=true;if(!user){
- try{for(const key of Object.keys(sessionStorage))if(key.startsWith('gantum.draft.'))sessionStorage.removeItem(key)}catch{}
+ try{for(const key of Object.keys(sessionStorage))if(key.startsWith('gantum.draft.')||key.startsWith('gantum.pending.'))sessionStorage.removeItem(key)}catch{}
  return}
  buildRail(user);let roomInvites=0,normal=0;const recount=()=>{const count=normal+(cfg.invitations?roomInvites:0);counter.hidden=!count;counter.textContent=count>99?'99+':count;bell.setAttribute('aria-label','Notifications · '+count+' unread')};let cfg={...defaults},ready=false,last=new Set();const uid=user.uid;
  stops.push(onSnapshot(doc(db,'users',uid,'prefs','main'),snap=>{cfg={...defaults,...snap.data()}},()=>{}));
@@ -28,15 +28,15 @@ onAuthStateChanged(auth,async user=>{
  },()=>{}));
 
 });
-import {avatar} from './account.js'
-import {icons} from './icons21.js'
+import {avatar} from './account.js?v=301'
+import {icons} from './icons21.js?v=301'
 export function glyph(name,size=19){
  const box=el('span','gIcon')
  box.innerHTML='<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(icons[name]||icons.circle)+'</svg>'
  return box
 }
 const core=[['Pulse','activity','hub.html#pulse'],['Messages','message-circle','chat.html'],['Circle','circle-dot','social.html'],['Profile','user','profile.html']]
-const options=[['Sync','calendar-days','hub.html#sync'],['Someday','bookmark','hub.html#someday'],['Replay','history','hub.html#replay'],['Together','users','hub.html#together'],['Plans','calendar-check','hub.html#plans'],['Matches','layers','hub.html#matches'],['Today','sun','hub.html#today'],['Discover','compass','discover.html'],['Saved messages','bookmark','hub.html#saved'],['Call history','phone','hub.html#calls'],['Notifications','bell','hub.html#alerts'],['Capsules','package','hub.html#capsules'],['Memories','image','hub.html#memories'],['Help & feedback','life-buoy','hub.html#feedback'],['Quick Rooms','timer','hub.html#rooms'],['Settings','settings','hub.html#settings'],['Shared tasks','list-checks','hub.html#tasks'],['Polls','chart-no-axes-column','hub.html#polls'],['Albums','images','hub.html#gallery']]
+const options=[['Search','search','hub.html#search'],['Sync','calendar-days','hub.html#sync'],['Someday','bookmark','hub.html#someday'],['Replay','history','hub.html#replay'],['Together','users','hub.html#together'],['Plans','calendar-check','hub.html#plans'],['Matches','layers','hub.html#matches'],['Today','sun','hub.html#today'],['Discover','compass','discover.html'],['Saved messages','bookmark','hub.html#saved'],['Call history','phone','hub.html#calls'],['Notifications','bell','hub.html#alerts'],['Capsules','package','hub.html#capsules'],['Memories','image','hub.html#memories'],['Help & feedback','life-buoy','hub.html#feedback'],['Quick Rooms','timer','hub.html#rooms'],['Settings','settings','hub.html#settings'],['Shared tasks','list-checks','hub.html#tasks'],['Polls','chart-no-axes-column','hub.html#polls'],['Albums','images','hub.html#gallery']]
 export function roomArt(name){
  const a=el('span','gRoomImage')
  const scene=/basket|court|hoops|ball/i.test(name)?'court':/hike|walk|trail/i.test(name)?'hike':/trip|holiday|travel/i.test(name)?'trip':/camp|fire/i.test(name)?'fire':'sunrise'
@@ -46,14 +46,14 @@ export function roomArt(name){
 function buildRail(user){
  const rail=document.querySelector('.gInitialRail')||el('nav','gRail'),key='gt21.'+user.uid
  rail.classList.remove('gInitialRail');rail.setAttribute('aria-label','Gantum')
- let rooms=[],pins=['Sync','Someday','Replay']
+ let rooms=[],roomPrefs=new Map(),pins=['Sync','Someday','Replay']
  try{let p=JSON.parse(localStorage.getItem(key));if(Array.isArray(p))pins=[...new Set(p.filter(name=>options.some(o=>o[0]===name)))]}catch{}
  function fill(parent,full=false){
   parent.replaceChildren()
   function add([title,img,href]){
    let a=el('a','gNav'),url=new URL(href,location.href)
    a.href=href;a.title=title
-   if(img==='hash'){a.classList.add('gRoomLink');a.append(roomArt(title))}else a.append(glyph(img))
+   if(img==='hash'){a.classList.add('gRoomLink');a.append(roomArt(title));const id=url.hash.split('/')[1];if(roomPrefs.get(id)?.muted){a.title=title+' · Room activity muted';a.setAttribute('aria-label',a.title);}}else a.append(glyph(img))
    a.append(el('span','',title))
    if(url.pathname===location.pathname&&(url.hash===location.hash.split('?')[0]||(url.hash.startsWith('#rooms/')&&location.hash.split('?')[0].startsWith(url.hash+'/'))||(!location.hash&&title==='Pulse')))a.setAttribute('aria-current','page')
    a.onclick=()=>parent.closest('dialog')?.close()
@@ -63,7 +63,7 @@ function buildRail(user){
   function group(label,btn){const h=el('div','gLabel',label);if(btn)h.append(btn);parent.append(h)}
   const manage=el('a','','Manage');manage.href='hub.html#rooms';manage.onclick=()=>parent.closest('dialog')?.close()
   group('My Rooms',manage)
-  rooms.forEach(r=>add([r.name,'hash','hub.html#rooms/'+r.id]))
+  ;[...rooms].sort((a,b)=>Number(!!roomPrefs.get(b.id)?.pinned)-Number(!!roomPrefs.get(a.id)?.pinned)||a.name.localeCompare(b.name)).forEach(r=>add([r.name,'hash','hub.html#rooms/'+r.id]))
   if(!rooms.length)add(['Create or join','plus','hub.html#rooms'])
   group('Shortcuts',action('Edit',edit,'gEdit'))
   for(const name of pins)add(options.find(o=>o[0]===name))
@@ -91,7 +91,7 @@ function buildRail(user){
  if(host){document.body.classList.add('g21');if(!rail.isConnected)host.prepend(rail)}
  const render=()=>fill(rail)
  render();window.addEventListener('hashchange',render)
- stops.push(()=>{rail.remove();window.removeEventListener('hashchange',render)},onSnapshot(query(collection(db,'oneSpaces'),where('participants','array-contains',user.uid)),{includeMetadataChanges:true},s=>{
+ stops.push(onSnapshot(collection(db,'users',user.uid,'roomPrefs3'),{includeMetadataChanges:true},s=>{if(s.metadata.fromCache||s.metadata.hasPendingWrites)return;roomPrefs=new Map(s.docs.map(d=>[d.id,d.data()]));render()},()=>{roomPrefs.clear();render()}),()=>{rail.remove();window.removeEventListener('hashchange',render)},onSnapshot(query(collection(db,'oneSpaces'),where('participants','array-contains',user.uid)),{includeMetadataChanges:true},s=>{
  if(s.metadata.fromCache)return
  const next=s.docs.map(d=>({name:d.data().name,id:d.id})).sort((a,b)=>a.name.localeCompare(b.name));if(JSON.stringify(next)!==JSON.stringify(rooms)){rooms=next;render()}
  },()=>{rooms=[];render()}))

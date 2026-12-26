@@ -1,8 +1,10 @@
-import {CallController} from "./calls.js?v=two";
-import {auth,db,onAuthStateChanged,signOut,ensureProfile,readProfile,byUsername,watchOwn,watchBlocks,blockMember,avatar as paintAvatar} from "./account.js";
-import { doc, setDoc, getDoc, collection, query, where, getDocs, addDoc, onSnapshot, orderBy, limitToLast, serverTimestamp, updateDoc, deleteDoc, deleteField, writeBatch, arrayRemove, FieldPath } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import {CallController} from "./calls.js?v=301";
+import {auth,db,onAuthStateChanged,signOut,ensureProfile,readProfile,byUsername,watchOwn,watchBlocks,blockMember,avatar as paintAvatar} from "./account.js?v=301";
+import { doc, setDoc, getDoc, getDocFromServer, collection, query, where, getDocs, addDoc, onSnapshot, orderBy, limitToLast, limit, startAt, endBefore, runTransaction, serverTimestamp, updateDoc, deleteDoc, deleteField, writeBatch, arrayRemove, FieldPath } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const $=id=>document.getElementById(id);
+import {PAGE,LIVE_CAP,latestPage,earlierPage,livePage,mergePages} from './pagination3.js?v=301';
+import {commitMessage,withDeadline} from './send3.js?v=301';
 const calls=new CallController();
 const icons={
  chat:'<path d="M20 11.5a8 8 0 0 1-8.5 8L4 21l1.5-5A8 8 0 1 1 20 11.5Z"/>',
@@ -23,7 +25,7 @@ const icons={
 };
 const icon=name=>'<svg aria-hidden="true" viewBox="0 0 24 24">'+(icons[name]||'')+'</svg>';
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
-import {action,api,defaults,showDialog,privateView,privateUpload,photoView,stamp} from './one.js';
+import {action,api,defaults,showDialog,privateView,privateUpload,photoView,stamp} from './one.js?v=301';
 
 
 
@@ -40,7 +42,7 @@ function button(label,iconName,callback,cls="iconbtn"){const b=element("button",
 function setFeedback(id,text,error=false){$(id).textContent=text;$(id).classList.toggle("error",error)}
 function status(text="",error=false){setFeedback("composerStatus",text,error);hide("composerStatus",!text)}
 function toast(text){clearTimeout(toastTimer);$("toast").textContent=text;hide("toast",false);toastTimer=setTimeout(()=>hide("toast"),4000)}
-function usefulError(e){console.error(e);return e?.code==="permission-denied"?"Access denied. Check the updated Firestore rules.":e?.code==="unavailable"?"Connection unavailable. Please retry.":(e?.message||"Something went wrong. Please try again.")}
+function usefulError(e){console.error(e);return e?.code==="permission-denied"?"This conversation is unavailable with your current access.":e?.code==="unavailable"?"Connection unavailable. Please retry.":(e?.message||"Something went wrong. Please try again.")}
 function openDialog(id){const d=$(id);if(!d.open)d.showModal()}
 function closeDialog(id){const d=$(id);if(d.open)d.close()}
 document.querySelectorAll("[data-close]").forEach(btn=>btn.onclick=()=>closeDialog(btn.dataset.close));
@@ -54,7 +56,8 @@ function mentionMembers(group=active){return groupMembers(group).map(p=>({...p,h
 function loadProfile(uid){if(!uid||uid===me?.uid||profiles.has(uid)||pendingProfiles.has(uid))return;pendingProfiles.add(uid);readProfile(uid).then(p=>{if(p){profiles.set(uid,p);renderContacts();if($("groupModal").open)renderGroupPicker();if(active){renderHeader();if(active.type==="group"&&renderedMessages.size)renderMessages([...renderedMessages.values()],false)}}}).catch(console.warn).finally(()=>pendingProfiles.delete(uid))}
 function convTime(c){return c?.updatedAt?.toMillis?.()||0}
 function avatarFor(name,group=false){const av=element("div","avatar"+(group?" group":""));if(group)av.innerHTML=icon("group");else av.textContent=initials(name);return av}
-let threads=new Map(),archived=false,pref={...defaults},signals=[],firstUnread='',pageSize=40,more=false,typingAt=0,unsubsOne=[],stopSignals=null,readAt=0;
+const pendingSends=new Map();
+let threads=new Map(),archived=false,pref={...defaults},signals=[],firstUnread='',more=false,typingAt=0,unsubsOne=[],stopSignals=null,readAt=0;
 const threadRef=id=>doc(db,'users',me.uid,'threads',id),signalRef=id=>doc(db,'conversations',id,'signals',me.uid);
 const draftKey=id=>'gantum.draft.'+me.uid+'.'+id;
 function draft(id,value){try{const key=draftKey(id);if(value===undefined)return sessionStorage.getItem(key)||'';if(value)sessionStorage.setItem(key,value);else sessionStorage.removeItem(key)}catch{return ''}}
@@ -64,7 +67,8 @@ function typeNow(){
 }
 function threadButtons(){
  const tools=$('chatListTools');tools.replaceChildren(action(archived?'Inbox':'Archive',()=>{archived=!archived;threadButtons();renderContacts()}));
- for(const [name,hash] of [['Saved','saved'],['Rooms','rooms'],['Requests','alerts']]){const a=element('a','one-link',name);a.href='hub.html#'+hash;tools.append(a)}
+ tools.firstElementChild.title=archived?'Show inbox':'Find archived chats; new messages stay archived until you unarchive.';
+ for(const [name,hash] of [['Saved','saved'],['Requests','alerts']]){const a=element('a','one-link',name);a.href='hub.html#'+hash;tools.append(a)}
 }
 threadButtons();
 let linkRoom=new URLSearchParams(location.search).get('room'),linkMessage=new URLSearchParams(location.search).get('message');
@@ -102,8 +106,9 @@ function ack(){
  if(pref.receipts&&recent)setDoc(signalRef(id),{seen:serverTimestamp()},{merge:true}).catch(()=>{})
 }
 $('messages').addEventListener('scroll',ack);document.addEventListener('visibilitychange',ack);
+function retryChat(row,text){const e=element('div','emptylist',text);e.append(action('Retry',()=>openConversation(row)));$('messages').replaceChildren(e)}
 function closeThread(){
- stopSignals?.();stopSignals=null;signals=[];firstUnread='';readAt=typingAt=0;pageSize=40;more=false;hide('threadTools');$('typingStatus').textContent='';
+ stopSignals?.();stopSignals=null;signals=[];firstUnread='';readAt=typingAt=0;more=false;hide('threadTools');$('typingStatus').textContent='';
 }
 function threadOpen(id,generation){
  hide('threadTools',false);$('messageInput').value=draft(id);resizeInput();$('unreadJump').hidden=true;
@@ -112,12 +117,13 @@ function threadOpen(id,generation){
  signals=snap.docs.map(d=>({id:d.id,...d.data()}));typing();
  for(const n of $('messages').querySelectorAll('.message-row')){const m=renderedMessages.get(n.dataset.id);if(m)n.querySelector('.stamp').textContent=receipt(m)}
  },()=>{});
- let delivered=0,first=true;
- const listen=()=>{
- stopMessages?.();
- stopMessages=onSnapshot(query(collection(db,'conversations',id,'messages'),orderBy('createdAt','asc'),limitToLast(pageSize)),snap=>{
- if(generation!==openGeneration)return;
- const values=snap.docs.map(d=>({id:d.id,...d.data()}));more=values.length===pageSize;
+ let delivered=0,first=true,loading=false,frozen=false,latest=[],older=[],liveStop=null,olderStops=[];
+ const f={query,orderBy,limitToLast,limit,startAt,endBefore},ref=collection(db,'conversations',id,'messages');
+ const lost=e=>{if(generation!==openGeneration)return;active.ready=false;renderedMessages.clear();document.querySelectorAll('dialog.one-dialog[open]').forEach(d=>d.close());liveStop?.();olderStops.forEach(stop=>stop());retryChat({...active},'Could not load this conversation. '+usefulError(e));setComposerEnabled(false)};
+ const ordered=()=>mergePages([...older.map(s=>s.docs.map(d=>({id:d.id,...d.data()}))),latest.map(d=>({id:d.id,...d.data()}))]);
+ const draw=()=>{
+  if(generation!==openGeneration||!active?.ready)return;
+  const values=ordered();more=(older.length?older.at(-1).docs.length:latest.length)>=PAGE;
  const incoming=values.filter(m=>m.senderId!==me.uid&&m.createdAt);
  if(first&&values.length){active.unreadOnOpen=incoming.filter(m=>m.createdAt.toMillis()>(threads.get(id)?.seen?.toMillis?.()||0)).length;active.openCutoff=incoming.at(-1)?.createdAt?.toMillis()||0}
  const unreadCount=active.unreadOnOpen||0,atOpen=incoming.filter(m=>m.createdAt.toMillis()<=active.openCutoff);
@@ -128,10 +134,22 @@ function threadOpen(id,generation){
  const ms=incoming.at(-1)?.createdAt.toMillis()||0;
  if(ms>delivered){delivered=ms;setDoc(signalRef(id),{delivered:serverTimestamp()},{merge:true}).catch(()=>{})}
  ack()
- },e=>{if(generation!==openGeneration)return;active.ready=false;$('messages').replaceChildren(element('div','emptylist','Could not load this conversation. '+usefulError(e)));setComposerEnabled(false)})
+
+  if(frozen&&latest.length>=LIVE_CAP){active.ready=false;setComposerEnabled(false);const banner=element('div','emptylist','This long-running chat needs a refresh.');banner.append(action('Refresh conversation',()=>{const box=$('messages');const anchor=[...box.querySelectorAll('.message-row')].find(x=>x.offsetTop+x.offsetHeight>=box.scrollTop);if(anchor)linkMessage=anchor.dataset.id;draft(id,$('messageInput').value);openConversation({...active})}));$('messages').append(banner)}
  };
- active.loadOlder=()=>{pageSize+=40;listen()};listen();
+ function watch(q,cb){let verified=false;return onSnapshot(q,{includeMetadataChanges:true},snap=>{if(generation!==openGeneration||snap.metadata.hasPendingWrites)return;if(snap.metadata.fromCache){if(verified)lost(Error('Connection lost. Reconnect to check your messages.'));return}verified=true;cb(snap)},lost)}
+ liveStop=watch(latestPage(f,ref),s=>{latest=s.docs;draw()});
+ stopMessages=()=>{liveStop?.();olderStops.forEach(stop=>stop());olderStops=[];older=[];latest=[]};
+ active.loadOlder=()=>{
+  if(loading||!more||generation!==openGeneration)return;
+  const boundary=(older.length?older.at(-1).docs:latest)[0];if(!boundary){more=false;draw();return}
+  loading=true;
+  if(!frozen){frozen=true;liveStop?.();liveStop=watch(livePage(f,ref,boundary),s=>{latest=s.docs;draw()})}
+  const index=older.length;older.push({docs:[]});
+  olderStops.push(watch(earlierPage(f,ref,boundary),s=>{older[index]=s;loading=false;draw()}))
+ };
 }
+
 $('unreadJump').onclick=()=>{if($('unreadJump').textContent==='Earlier unread')active?.loadOlder?.();else jump(firstUnread)};
 $('chatTools').onclick=()=>{
  if(!active?.ready)return;const id=active.id,{body,dialog}=showDialog('Conversation'),row=element('div','one-line'),cfg=threads.get(id)||{};
@@ -140,7 +158,7 @@ $('chatTools').onclick=()=>{
  }));
  const input=element('input'),list=element('div','one-stack'),searchLabel=element('label','one-field','Find in loaded messages');
  input.type='search';input.placeholder='Search text or attachment names';searchLabel.append(input);let media=false;
- const draw=()=>{list.replaceChildren();const q=input.value.trim().toLowerCase();
+ const draw=()=>{list.replaceChildren();if(!active?.ready||active.id!==id||!navigator.onLine){list.append(element('p','one-note','Access cannot be confirmed.'));return}const q=input.value.trim().toLowerCase();
  for(const m of [...renderedMessages.values()].reverse()){
  if(media&&!m.photo&&!m.fileId&&!m.attachmentUrl)continue;
  if(!(m.text+' '+(m.attachmentName||'')).toLowerCase().includes(q))continue;
@@ -148,7 +166,7 @@ $('chatTools').onclick=()=>{
  }
  if(!list.childNodes.length)list.append(element('p','one-note','Nothing matches here.'))
  };
- input.oninput=draw;body.append(row,searchLabel,action('Show media & files',b=>{media=!media;b.textContent=media?'Show all messages':'Show media & files';draw()}));
+ const changed=()=>draw();document.addEventListener('gantum-messages-changed',changed);dialog.addEventListener('close',()=>{document.removeEventListener('gantum-messages-changed',changed);list.replaceChildren()},{once:true});input.oninput=draw;body.append(row,searchLabel,action('Show media & files',b=>{media=!media;b.textContent=media?'Show all messages':'Show media & files';draw()}));
  if(more)body.append(action('Load 40 earlier messages',()=>{dialog.close();active?.loadOlder?.()}));body.append(list);draw()
 };
 async function saveOne(t){
@@ -168,7 +186,7 @@ function conversationRows(){
  return [...map.values()].filter(x=>!!threads.get(x.id)?.archived===archived).sort((a,b)=>Number(!!threads.get(b.id)?.pinned)-Number(!!threads.get(a.id)?.pinned)||convTime(b)-convTime(a)||a.title.localeCompare(b.title))
 }
 function renderContacts(){
- if(!me)return;const root=$("contactList");root.replaceChildren();const keyword=$("search").value.trim().toLowerCase().replace(/^@/,"");const rows=conversationRows().filter(r=>(r.title+" "+r.subtitle).toLowerCase().includes(keyword));
+ if(!me)return;const root=$("contactList");root.replaceChildren();const keyword=$("search").value.trim().toLowerCase().replace(/^@/,"");if(pendingRequests.length){const p=element("a","gPendingLink",pendingRequests.length+" contact request"+(pendingRequests.length===1?"":"s")+" pending");p.href="hub.html#alerts";root.append(p);for(const request of pendingRequests){loadProfile(request.to);const profile=profiles.get(request.to);root.append(element('div','gPendingLink',(profile?nameOf(profile):'Gantum member')+' · Request sent'))}}const rows=conversationRows().filter(r=>(r.title+" "+r.subtitle).toLowerCase().includes(keyword));
  for(const [type,label] of [["direct","Direct messages"],["group","Groups"]]){
   const matches=rows.filter(r=>r.type===type);root.append(element("div","sectionlabel",label));
   if(!matches.length){root.append(element("div","emptylist",keyword?"No matching conversations.":type==="group"?"No groups yet. Create one with the group button.":"No contacts yet. Add someone to start chatting."));continue}
@@ -185,7 +203,7 @@ function renderContacts(){
 $("search").oninput=renderContacts;
 function renderHeader(){if(!active)return;const isGroup=active.type==="group",name=isGroup?active.groupName||active.title||"Group chat":nameOf(memberProfile(active.uid));$("chatName").textContent=name;$("chatAvatar").className="avatar"+(isGroup?" group":"");$("chatAvatar").replaceChildren();if(isGroup)$("chatAvatar").innerHTML=icon("group");else paintAvatar($("chatAvatar"),memberProfile(active.uid));const p=memberProfile(active.uid);$("chatStatus").textContent=isGroup?(active.participants?.length||0)+" members":[p.username?"@"+p.username:"Gantum contact",p.availability&&p.availability!=="hidden"?p.availability.charAt(0).toUpperCase()+p.availability.slice(1):"",p.statusMessage||""].filter(Boolean).join(" · ");hide("groupDetails",!isGroup);hide("blockContact",isGroup);hide("voiceCall",isGroup);hide("videoCall",isGroup);$("voiceCall").disabled=$("videoCall").disabled=isGroup||blocked.has(active.uid)||!contacts.some(c=>c.uid===active.uid)}
 function resetComposer(){quoteTarget=null;hide("quoteBar");$("attachmentInput").value="";hide("attachNote");$("messageInput").value="";resizeInput();hideMentions();closePop();status()}
-function resetConversation(){closeThread();openGeneration++;stopMessages?.();stopActiveProfile?.();stopActiveProfile=null;stopMessages=null;active=null;renderedMessages.clear();resetComposer();hide("chatHead");hide("messages");hide("composerShell");hide("welcome",false);$("layout").classList.remove("chatopen");renderContacts()}
+function resetConversation(){document.querySelectorAll('dialog.one-dialog[open]').forEach(d=>d.close());closeThread();openGeneration++;stopMessages?.();stopActiveProfile?.();stopActiveProfile=null;stopMessages=null;active=null;renderedMessages.clear();resetComposer();hide("chatHead");hide("messages");hide("composerShell");hide("welcome",false);$("layout").classList.remove("chatopen");renderContacts()}
 $("back").onclick=resetConversation;
 function setComposerEnabled(enabled){$("send").disabled=!enabled||sending;$("messageInput").disabled=!enabled;$("attachBtn").disabled=!enabled;$("emojiBtn").disabled=!enabled}
 async function openConversation(row){
@@ -197,10 +215,10 @@ async function openConversation(row){
   const id=row.id,ref=doc(db,"conversations",id);
   if(row.type==="direct"&&!conversations.has(id)){try{await setDoc(ref,{participants:[me.uid,row.uid].sort(),updatedAt:serverTimestamp()},{merge:true})}catch(e){const existing=await getDoc(ref).catch(()=>null);if(!existing?.exists())throw e}}
   if(generation!==openGeneration)return;active.ready=true;setComposerEnabled(true);
-  threadOpen(id,generation);
+  threadOpen(id,generation);announcePending(id);
 
 
- }catch(e){if(generation!==openGeneration)return;$("messages").replaceChildren(element("div","emptylist","Could not open this conversation. "+usefulError(e)));setComposerEnabled(false)}
+ }catch(e){if(generation!==openGeneration)return;retryChat(row,"Could not open this conversation. "+usefulError(e));setComposerEnabled(false)}
 }
 function addContactDialog(){if(!me)return;$("addForm").reset();setFeedback("feedback","");openDialog("contactModal");$("contactEmail").focus()}
 $("addContact").onclick=$("welcomeAdd").onclick=addContactDialog;
@@ -211,7 +229,10 @@ $("addForm").onsubmit=async e=>{
   if(!p&&!term.startsWith("@")){const snap=await getDocs(query(collection(db,"profiles"),where("discoverable","==",true),where("displayName","==",term)));if(snap.size>1){setFeedback("feedback","More than one account matches. Use their unique @username.",true);return}if(!snap.empty)p={...snap.docs[0].data(),uid:snap.docs[0].id}}
   if(!p){setFeedback("feedback","No match. Ask them to sign in to the updated Gantum and share their username.",true);return}
   if(p.uid===me.uid){setFeedback("feedback","That is your account.",true);return}if(blocked.has(p.uid)){setFeedback("feedback","Unblock this account in your profile settings first.",true);return}
-  await api('contact',{target:p.uid});closeDialog('contactModal');toast('Request sent. They can accept in Notifications.');
+  if(contacts.some(c=>c.uid===p.uid)){setFeedback('feedback','You are already connected. Open your conversation.');return}
+  if(pendingRequests.some(r=>r.to===p.uid)){setFeedback('feedback','Request sent. Waiting for this person to accept.');return}
+  try{await api('contact',{target:p.uid})}catch(e){const request=await getDocFromServer(doc(db,'oneInvites','contact~'+me.uid+'~'+p.uid)).catch(()=>null);if(request?.data()?.status==='pending'){setFeedback('feedback','Request sent. Waiting for this person to accept.');return}throw e}
+  closeDialog('contactModal');toast('Request sent. They can accept in Notifications.');
 
 
  }catch(e){setFeedback("feedback",usefulError(e),true)}finally{$("addSubmit").disabled=false}
@@ -253,7 +274,7 @@ function renderMessages(values,forceBottom=false){
   if(!m.deleted){const actions=element("div","message-options");let more;more=button("Message options","more",()=>showMessageMenu(more,target));more.setAttribute("aria-haspopup","menu");more.setAttribute("aria-expanded","false");actions.append(more);line.append(actions)}
   row.append(line);if(!m.deleted)reactionChips(row,m);fragment.append(row)
  }
- box.replaceChildren(fragment);
+ box.replaceChildren(fragment);document.dispatchEvent(new Event('gantum-messages-changed'));
  // Keep the reading position when older messages are being read; autoscroll only at bottom/new chat.
  if(shouldScroll)box.scrollTop=box.scrollHeight;else if(anchor){const node=[...box.querySelectorAll(".message-row")].find(n=>n.dataset.id===anchor.id);box.scrollTop=node?node.offsetTop-anchor.offset:oldTop}else box.scrollTop=oldTop;
  if(shouldScroll){const id=active.id;requestAnimationFrame(()=>{if(active?.id===id&&box.scrollHeight-box.clientHeight-box.scrollTop<150)box.scrollTop=box.scrollHeight})}
@@ -287,40 +308,98 @@ $("messageInput").oninput=()=>{typeNow();resizeInput();updateMentions()};
 $("messageInput").onclick=updateMentions;
 $("messageInput").onkeydown=e=>{if(e.isComposing)return;if(mentionOptions.length){if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();mentionIndex=(mentionIndex+(e.key==="ArrowDown"?1:-1)+mentionOptions.length)%mentionOptions.length;renderMentions();return}if(e.key==="Enter"&&!e.shiftKey||e.key==="Tab"){e.preventDefault();selectMention(mentionOptions[mentionIndex]);return}if(e.key==="Escape"){e.preventDefault();hideMentions();return}}if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("composer").requestSubmit()}};
 function mentionsIn(text,chat){if(chat.type!=="group")return[];const handles=new Map(mentionMembers(chat).filter(m=>m.uid!==me.uid).map(m=>[m.handle.toLowerCase(),m.uid]));const ids=[];for(const m of text.matchAll(/(?:^|[^\w@])@([a-z0-9_]+)/gi)){const uid=handles.get(m[1].toLowerCase());if(uid&&!ids.includes(uid))ids.push(uid)}return ids}
-$("composer").onsubmit=async e=>{
- e.preventDefault();if(!me||!active?.ready||sending)return;const chat={...active},id=chat.id,raw=$("messageInput").value,text=raw.trim(),file=$("attachmentInput").files[0],quote=quoteTarget;
- if(!text&&!file)return;if(file&&file.size>8*1024*1024){status("Choose a photo under 8 MB.",true);return}
- sending=true;$("send").disabled=true;hideMentions();closePop();status(file?"Uploading attachment…":"Sending…");
+function retryKey(uid,room){return 'gantum.pending.'+uid+'.'+room}
+function pendingRecord(uid,room){try{const x=JSON.parse(sessionStorage.getItem(retryKey(uid,room))||'null');return x&&/^[A-Za-z0-9]{20}$/.test(x.id)&&Date.now()-x.at<86400000?x:null}catch{return null}}
+async function fingerprint(raw,file,quote){
+ if(!globalThis.crypto?.subtle)return '';
+ const hash=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ // Preserve the previous plain-text fingerprint format for an older uncertain send.
+ if(!file&&!quote)return hash(new TextEncoder().encode(raw));
+ const fileHash=file?await hash(await file.arrayBuffer()):'';
+ return hash(new TextEncoder().encode(JSON.stringify([raw,fileHash,quote?.messageId||''])))
+}
+function recoverId(uid,room,digest){
+ try{const key=retryKey(uid,room),old=JSON.parse(sessionStorage.getItem(key)||'null');if(old?.digest===digest&&Date.now()-old.at<86400000&&/^[A-Za-z0-9]{20}$/.test(old.id))return old.id}catch{}
+ return doc(collection(db,'conversations',room,'messages')).id
+}
+function announcePending(id){
+ const p=pendingSends.get(id);if(active?.id!==id)return;
+ if(!p){const uid=me.uid,saved=pendingRecord(uid,id);if(!saved)return;
+  status('Earlier send not confirmed. '+(saved.attachment?'Reselect the original photo. ':'')+(saved.quoted?'Select the original reply again. ':'')+'Keep the original caption or message, then retry. The same send ID is retained in this tab.',true);
+  const check=action('Check earlier send',async()=>{
+   const snap=await getDocFromServer(doc(db,'conversations',id,'messages',saved.id));
+   if(active?.id!==id||me?.uid!==uid||pendingRecord(uid,id)?.id!==saved.id)return;
+   if(snap.exists()&&snap.data().senderId===uid){try{sessionStorage.removeItem(retryKey(uid,id))}catch{}status('Earlier message was sent. Your draft is kept; clear it if you do not want to send again.');return}
+   status('The earlier send is not confirmed by the server. Retry the same text or reselect the original file.',true);
+   $('composerStatus').append(document.createTextNode(' '),action('Discard retry',()=>{if(confirm('Discard this retry? An unconfirmed message may still arrive. Continue only if you intend to start a new message.')){try{sessionStorage.removeItem(retryKey(uid,id))}catch{}status('Retry discarded. Your draft is kept.')}}))
+  });$('composerStatus').append(document.createTextNode(' '),check);return}
+ status('Send not confirmed. Retry the earlier message; your draft will be kept.',true);
+ const retry=action('Retry send',()=>attempt(p));$('composerStatus').append(document.createTextNode(' '),retry)
+}
+async function attempt(p){
+ if(sending||!active?.ready||active.id!==p.room||me?.uid!==p.uid)return;
+ sending=true;$('send').disabled=true;hideMentions();closePop();status(p.file&&!p.payload.photo?'Preparing attachment…':'Sending…');
  try{
-  const payload={senderId:me.uid,senderName:nameOf(myProfile).slice(0,200),text,createdAt:serverTimestamp(),reactions:{},mentions:mentionsIn(text,chat)};
-  if(quote&&quote.id===id){payload.quoteMessageId=quote.messageId;payload.quoteText=quote.text.slice(0,500);payload.quoteSenderName=quote.author.slice(0,100)}
-  if(file){const f=await privateUpload(file,'chat',id);payload.photo=f.photo;payload.attachmentName=f.name;payload.attachmentType=f.type}
-  const messageRef=doc(collection(db,"conversations",id,"messages")),batch=writeBatch(db);stamp(batch,'message',messageRef.id);batch.set(messageRef,payload);batch.update(doc(db,"conversations",id),{updatedAt:serverTimestamp(),lastSender:me.uid,lastMessage:messageRef.id,lastMessageAt:serverTimestamp()});await batch.commit();
-  if(draft(id)===raw)draft(id,'');if(active?.id===id){if($("messageInput").value===raw){$("messageInput").value="";resizeInput()}if($("attachmentInput").files[0]===file){$("attachmentInput").value="";hide("attachNote")}if(quoteTarget===quote){quoteTarget=null;hide("quoteBar")}status();$("messages").scrollTop=$("messages").scrollHeight}
- }catch(err){if(active?.id===id)status(err?.code==="permission-denied"?"Wait one second between messages. Check that you both accepted contact requests and allow messages.":"Message not sent. "+usefulError(err),true);else toast("A message could not be sent. "+usefulError(err))}finally{sending=false;$("send").disabled=!active?.ready}
+  if(p.file&&!p.payload.photo){const f=await privateUpload(p.file,'chat',p.room);p.payload.photo=f.photo;p.payload.attachmentName=f.name;p.payload.attachmentType=f.type}
+  await withDeadline(commitMessage({db,doc,runTransaction,serverTimestamp,uid:p.uid,room:p.room,id:p.id,payload:p.payload}));
+  pendingSends.delete(p.room);try{sessionStorage.removeItem(retryKey(p.uid,p.room))}catch{}
+  if(me?.uid===p.uid&&draft(p.room)===p.raw)draft(p.room,'');
+  if(active?.id===p.room&&me?.uid===p.uid){
+   if($('messageInput').value===p.raw){$('messageInput').value='';resizeInput()}
+   if($('attachmentInput').files[0]===p.file){$('attachmentInput').value='';hide('attachNote')}
+   if(quoteTarget===p.quote){quoteTarget=null;hide('quoteBar')}
+   status();$('messages').scrollTop=$('messages').scrollHeight
+  }
+ }catch(err){if(active?.id===p.room&&me?.uid===p.uid){announcePending(p.room);$('composerStatus').append(document.createTextNode(' '+(err?.code==='permission-denied'?'Check access and wait one second between sends.':usefulError(err))))}}
+ finally{sending=false;$('send').disabled=!active?.ready}
+}
+$('composer').onsubmit=async e=>{
+ e.preventDefault();if(!me||!active?.ready||sending)return;
+ const room=active.id,uid=me.uid,raw=$('messageInput').value,text=raw.trim(),file=$('attachmentInput').files[0],quote=quoteTarget;
+ if(pendingSends.has(room)){return attempt(pendingSends.get(room))}
+ if(!text&&!file)return;if(file&&file.size>8*1024*1024){status('Choose a photo under 8 MB.',true);return}
+ let digest='';sending=true;try{digest=await fingerprint(raw,file,quote)}catch{status('Could not prepare this send. Try selecting the file again.',true);return}finally{sending=false}
+ if(me?.uid!==uid||active?.id!==room)return;
+ const saved=pendingRecord(uid,room);
+ if(saved&&(!digest||saved.digest!==digest)){
+  announcePending(room);return
+ }
+ const id=digest?recoverId(uid,room,digest):doc(collection(db,'conversations',room,'messages')).id;
+ const payload={senderId:uid,senderName:nameOf(myProfile).slice(0,200),text,reactions:{},mentions:mentionsIn(text,active)};
+ if(quote&&quote.id===room){payload.quoteMessageId=quote.messageId;payload.quoteText=quote.text.slice(0,500);payload.quoteSenderName=quote.author.slice(0,100)}
+ const pending={uid,room,id,raw,file,quote,payload};pendingSends.set(room,pending);draft(room,raw);
+ // Persist only an ID and draft fingerprint, not an additional copy of message content.
+ if(digest)try{sessionStorage.setItem(retryKey(uid,room),JSON.stringify({id,digest,attachment:!!file,quoted:!!quote,at:Date.now()}))}catch{}
+ return attempt(pending)
 };
-function stopAll(){unsubsOne.splice(0).forEach(f=>f());closeThread();threads.clear();calls.stop();stopContacts?.();stopConversations?.();stopMessages?.();stopBlocks?.();stopOwn?.();stopActiveProfile?.();stopContacts=stopConversations=stopMessages=stopBlocks=stopOwn=stopActiveProfile=null}
+function stopAll(){pendingSends.clear();pendingRequests=[];unsubsOne.splice(0).forEach(f=>f());closeThread();threads.clear();calls.stop();stopContacts?.();stopConversations?.();stopMessages?.();stopBlocks?.();stopOwn?.();stopActiveProfile?.();stopContacts=stopConversations=stopMessages=stopBlocks=stopOwn=stopActiveProfile=null}
 $("logout").onclick=async()=>{try{await calls.hangup("ended");await signOut(auth);location.replace("signin.html")}catch(e){toast(usefulError(e))}};
 $("voiceCall").onclick=()=>{if(active?.type==="direct"&&contacts.some(c=>c.uid===active.uid)&&!blocked.has(active.uid))calls.prepare(active.uid,"voice",memberProfile(active.uid))};
 $("videoCall").onclick=()=>{if(active?.type==="direct"&&contacts.some(c=>c.uid===active.uid)&&!blocked.has(active.uid))calls.prepare(active.uid,"video",memberProfile(active.uid))};
 $("blockContact").onclick=()=>{if(active?.type!=="direct")return;const uid=active.uid;askConfirm("Block this contact?","New direct messages, calls, follows and reactions between you will be blocked. You can unblock the account in profile settings. Existing shared groups are unaffected.","Block",async()=>{try{await blockMember(me.uid,uid);blocked.add(uid);calls.handleBlocks(blocked);if(active?.uid===uid)resetConversation();renderContacts();toast("Contact blocked.")}catch(e){toast(usefulError(e))}})};
+let pendingRequests=[];
 function startListeners(user){watchOne(user.uid);
+ unsubsOne.push(onSnapshot(query(collection(db,'oneInvites'),where('from','==',user.uid),where('status','==','pending')),{includeMetadataChanges:true},snap=>{
+ if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
+ pendingRequests=snap.docs.map(d=>d.data()).filter(d=>d.kind==='contact');renderContacts()
+ },()=>{pendingRequests=[];renderContacts()}));
  stopBlocks=watchBlocks(user.uid,ids=>{blocked=ids;calls.handleBlocks(ids);if(active?.type==="direct"&&ids.has(active.uid))resetConversation();renderContacts();if($("groupModal").open)renderGroupPicker()},err=>toast(usefulError(err)));
  stopOwn=watchOwn(user.uid,p=>{myProfile=p;paintAvatar($("myAvatar"),p);$("accountEmail").textContent=nameOf(p);renderContacts()});
 
- stopContacts=onSnapshot(collection(db,"users",user.uid,"contacts"),snap=>{contacts=snap.docs.map(d=>({uid:d.id,...d.data()}));visitRoom();renderContacts();if(active)renderHeader();if($("groupModal").open)renderGroupPicker()},err=>{console.error(err);$("contactList").replaceChildren(element("div","emptylist","Contacts could not load. "+usefulError(err)))});
- stopConversations=onSnapshot(query(collection(db,"conversations"),where("participants","array-contains",user.uid)),snap=>{
+ stopContacts=onSnapshot(collection(db,"users",user.uid,"contacts"),{includeMetadataChanges:true},snap=>{if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;contacts=snap.docs.map(d=>({uid:d.id,...d.data()}));visitRoom();renderContacts();if(active)renderHeader();if($("groupModal").open)renderGroupPicker()},err=>{console.error(err);$("contactList").replaceChildren(element("div","emptylist","Contacts could not load. "+usefulError(err)))});
+ stopConversations=onSnapshot(query(collection(db,"conversations"),where("participants","array-contains",user.uid)),{includeMetadataChanges:true},snap=>{if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
   conversations=new Map(snap.docs.map(d=>[d.id,{...d.data(),id:d.id}]));visitRoom();
   if(active?.type==="group"){const updated=conversations.get(active.id);if(updated){active={...active,...updated};renderHeader()}else if(active.ready&&!snap.metadata.fromCache){resetConversation();toast("You are no longer a member of this group.")}}
   renderContacts();
  },err=>{console.error(err);toast("Could not load groups. "+usefulError(err))});
 }
+addEventListener('offline',()=>{if(active){resetConversation();toast('Connection lost. Reconnect to check your messages.')}});
 await auth.authStateReady();
 onAuthStateChanged(auth,async user=>{
- if(!user){stopAll();me=null;location.replace("signin.html");return}if(me?.uid===user.uid)return;stopAll();me=user;$("accountEmail").textContent=user.displayName||user.email||"Signed in";$("myAvatar").textContent=initials(user.displayName||user.email);$("logout").disabled=false;
+ if(!user){stopAll();me=null;location.replace("signin.html");return}if(me?.uid===user.uid)return;stopAll();resetConversation();contacts=[];conversations.clear();profiles.clear();blocked.clear();me=user;$("accountEmail").textContent=user.displayName||user.email||"Signed in";$("myAvatar").textContent=initials(user.displayName||user.email);$("logout").disabled=false;
  try{
-  myProfile=await ensureProfile(user);paintAvatar($("myAvatar"),myProfile);$("accountEmail").textContent=nameOf(myProfile);
+  myProfile=await ensureProfile(user);if(auth.currentUser?.uid!==user.uid)return;paintAvatar($("myAvatar"),myProfile);$("accountEmail").textContent=nameOf(myProfile);
   for(const id of ["addContact","newGroup","welcomeAdd","welcomeGroup"])$(id).disabled=false;
-  startListeners(user);calls.start(user);
- }catch(e){$("contactList").replaceChildren(element("div","emptylist","Could not connect to Firestore. "+usefulError(e)))}
+  startListeners(user);calls.start(user);if(new URLSearchParams(location.search).get('add')==='1'){history.replaceState({},'',location.pathname);addContactDialog()}
+ }catch(e){$("contactList").replaceChildren(element("div","emptylist","Could not connect to Firestore. "+usefulError(e)),action("Retry",()=>location.reload()))}
 });

@@ -1,9 +1,11 @@
-import {auth,db,onAuthStateChanged,ensureProfile,avatar,label,readProfile} from './account.js';
+import {firstStep} from './start3.js?v=301';
+import {planChanged,availableAudience,visibleWindows,planTimeLabel} from './plan-model.js?v=301';
+import {auth,db,onAuthStateChanged,ensureProfile,avatar,label,readProfile} from './account.js?v=301';
 import {sendEmailVerification,sendPasswordResetEmail,updatePassword,signOut} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
-import {doc,collection,query,where,orderBy,limit,getDoc,getDocs,getDocFromServer,getDocsFromServer,addDoc,FieldPath,Timestamp,arrayRemove,setDoc,deleteDoc,updateDoc,onSnapshot,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
-import {watchActivity,markSeen} from './spark-alerts.js';
-import {api,action,stamp,el,defaults,privateView,privateUpload,photoView,say,showDialog} from './one.js';
-const $=id=>document.getElementById(id),root=$('hubContent'),titles={pulse:'Pulse',rooms:'Rooms',messages:'Messages',capsules:'Capsules',memories:'Memories',circle:'Circle',discover:'Discover',alerts:'Notifications',calls:'Call history',saved:'Saved messages',settings:'Settings',feedback:'Help & feedback',admin:'Control center'};
+import {doc,collection,query,where,orderBy,limit,runTransaction,deleteField,getDoc,getDocs,getDocFromServer,getDocsFromServer,addDoc,FieldPath,Timestamp,arrayRemove,setDoc,deleteDoc,updateDoc,onSnapshot,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+import {watchActivity,markSeen} from './spark-alerts.js?v=301';
+import {api,action,stamp,el,defaults,privateView,privateUpload,photoView,say,showDialog} from './one.js?v=301';
+const $=id=>document.getElementById(id),root=$('hubContent'),titles={pulse:'Pulse',rooms:'Rooms',messages:'Messages',capsules:'Capsules',memories:'Memories',circle:'Circle',discover:'Discover',alerts:'Notifications',calls:'Call history',saved:'Saved messages',settings:'Settings',search:'Search',feedback:'Help & feedback',admin:'Control center'};
 const us=(...x)=>doc(db,'users',user.uid,...x),mine=k=>collection(db,'users',user.uid,k);
 let user,initializing=true,admin=false,view,subs=[],generation=0,selected='',tab='chat',room,people=new Map();
 function card(title,where=root){const c=el('section','card one-stack');if(title)c.append(el('h2','',title));where.append(c);return c}
@@ -42,6 +44,7 @@ async function settings(n){
  const d={...defaults,...Object.fromEntries(Object.entries(controls).map(([k,c])=>[k,c.type==='checkbox'?c.checked:c.value]))};if(!d.start||!d.end)throw Error('Choose both times.');await setDoc(us('prefs','main'),d);say('Preferences saved.')};
  notifications.append(action('Save privacy & notifications',save));
  const security=card('Sessions & data');security.append(note('Spark can export selected account records. Full account closure and remote session revocation require an administrator.'),action('Download selected data',async()=>download(await api('export'))),action('Sign out on this device',()=>signOut(auth)),link('Request account deletion in Help & feedback','#feedback'));
+ closureControl(security);
 
 }
 function invitations(parent){
@@ -61,7 +64,7 @@ function alerts(){
  feed.append(note('Recent messages, missed calls and new followers. Only activity available to your account appears here.'),action('Mark all as read',()=>markSeen(user.uid)),list);
  const n=generation;subs.push(watchActivity(user.uid,(rows)=>{
  if(n!==generation)return;list.replaceChildren();if(!rows.length)list.append(line(glyph('bell'),note('You’re all caught up.')));
- for(const a of rows){const url=a.room?'chat.html?room='+encodeURIComponent(a.room):a.kind==='calls'?'hub.html#calls':a.peer?'member.html?uid='+encodeURIComponent(a.peer):'discover.html';
+ for(const a of rows){const url=a.space?'hub.html#rooms/'+encodeURIComponent(a.space):a.room?'chat.html?room='+encodeURIComponent(a.room):a.kind==='calls'?'hub.html#calls':a.peer?'member.html?uid='+encodeURIComponent(a.peer):'discover.html';
  const row=line(link(a.text,url),note(time(a.at)));row.classList.add(a.read?'gRead':'gUnread');list.append(row)}
  },()=>{if(n===generation)say('Some activity could not load. Check Firestore indexes.')}));
 }
@@ -74,7 +77,7 @@ async function recent(kind,n){
  if(calls)await profiles(rows.map(d=>d.peer));if(n!==generation)return;
  for(const d of rows){const c=card(calls?identities(d.peer):'',root);
  if(calls)c.append(note([d.incoming?'Incoming':'Outgoing',d.kind,d.state,time(d.createdAt)].join(' · ')));
- else{const item=el('p','','Loading…');c.append(item);getDoc(doc(db,'conversations',d.room,'messages',d.message)).then(x=>{item.textContent=x.exists()?x.data().text||x.data().attachmentName:'Message removed.'}).catch(()=>item.textContent='Message unavailable.');c.append(link('Open conversation','chat.html?room='+encodeURIComponent(d.room)+'&message='+encodeURIComponent(d.message)))}
+ else{const item=el('p','','Loading…');c.append(item);watchLive(doc(db,'conversations',d.room,'messages',d.message),x=>{item.textContent=x.exists()?x.data().text||x.data().attachmentName:'Message removed.'},()=>item.textContent='Message unavailable.');c.append(link('Open conversation','chat.html?room='+encodeURIComponent(d.room)+'&message='+encodeURIComponent(d.message)))}
  if(!calls)c.append(action('Remove',async()=>{await deleteDoc(us(kind,d.id));c.remove()}))}
 }
 const sections={chat:'Stream',calendar:'Plans',polls:'Polls',tasks:'Tasks',someday:'Someday',gallery:'Albums',members:'Members',announcements:'Announcements',files:'Files'}
@@ -83,12 +86,12 @@ function spaces(){
   const c=card('My Rooms'),list=vbox(c)
   c.append(action('New Room',()=>{
    const {body,dialog}=showDialog('Create a Room'),name=lockText(field(body,'Room name'),60)
-   body.append(note('Invite up to 19 people. New members can see earlier Room posts.'),action('Create',async()=>{
+   body.append(note('Invite up to 19 people. New members see posts shared after they join.'),action('Create',async()=>{
     const result=await api('space',{name:requiredText(name)});dialog.close();location.hash='#rooms/'+result.id
    }))
   }),link('See invitations','#alerts'))
   watchLive(query(collection(db,'oneSpaces'),where('participants','array-contains',user.uid)),s=>{
-   list.replaceChildren();for(const r of asRows(s))list.append(link(r.name,groupPath(r)))
+   list.replaceChildren();for(const r of asRows(s))list.append(line(link(r.name,groupPath(r)),small('Room options',()=>roomOptions(r))))
    if(!s.size)list.append(note('Create a Room to keep plans, polls and memories together.'))
   },()=>list.replaceChildren(note('Could not load your Rooms.'),small('Retry',route)))
   quickList();return
@@ -99,13 +102,14 @@ function spaces(){
  let ready=false,closed=false,signature=''
  watchLive(doc(db,'oneSpaces',id),async snap=>{
   if(!snap.exists())return unavailable()
-  const nextSignature=JSON.stringify(snap.data());if(ready){if(signature!==nextSignature)route();return}
+  const nextSignature=JSON.stringify([snap.data().name,snap.data().participants,snap.data().mods,snap.data().joinedAt]);if(ready){if(signature!==nextSignature)route();return}
   ready=true;signature=nextSignature
   const r={...snap.data(),id};await profiles(r.participants)
   if(closed||!area.isConnected||n!==generation)return
   selected=flowId=id;room=r
   const title=$('hubTitle');title.replaceChildren(roomArt(r.name),el('span','',r.name))
   if(r.createdBy===user.uid&&kind!=='members')title.append(link('Invite',groupPath(r,'members')))
+  title.append(small('Room options',()=>roomOptions(r)))
   area.replaceChildren()
   navTabs(area,sections,kind,'#rooms/'+id+'/')
   if(kind==='members')members(r,area)
@@ -149,6 +153,7 @@ function roomPanel(r,panel,kind,agenda=false){
  try{await run('post',d)}catch(e){if(e.code==='permission-denied')throw Error('Check access and wait one second between Room posts.');throw e}dialog.close();say('Shared in '+r.name)
  });c.append(submit)
  }
+ if(stream||kind==='calendar')followSharedPlans(r,panel,{compact:stream});
  panel.append(list)
  if(stream){
   const bar=el('div','gComposer'),input=el('textarea'),add=action('+',()=>{
@@ -171,7 +176,7 @@ function roomPanel(r,panel,kind,agenda=false){
   bar.append(add,input,send);panel.append(bar)
  }
  let first=true
- const q=stream?query(items,orderBy('createdAt','desc'),limit(60)):query(items,where('kind','==',kind),orderBy('createdAt','desc'),limit(60))
+ const q=stream?query(items,roomHistory(r),orderBy('createdAt','desc'),limit(60)):query(items,where('kind','==',kind),roomHistory(r),orderBy('createdAt','desc'),limit(60))
  watchLive(q,snap=>{
   const y=list.scrollTop,follow=first||list.scrollHeight-y-list.clientHeight<80
   first=false;list.replaceChildren()
@@ -219,14 +224,15 @@ function sidePanel(r){
  ctx.replaceChildren()
  const c=card('Next up',ctx),box=vbox(c),area=vbox(ctx);c.classList.add('gNext')
  c.append(link(r.name,groupPath(r)))
- const q=query(collection(db,'oneSpaces',r.id,'items'),where('kind','==','calendar'),orderBy('createdAt','desc'),limit(60))
+ followSharedPlans(r,c,{compact:true});
+ const q=query(collection(db,'oneSpaces',r.id,'items'),where('kind','==','calendar'),roomHistory(r),orderBy('createdAt','desc'),limit(60))
  watchLive(q,s=>{
   const event=asRows(s).filter(x=>x.when>Date.now()).sort((a,b)=>a.when-b.when)[0]
   box.replaceChildren()
   if(event){
    let ids=r.participants.filter(u=>event.responses?.[u]===1)
    box.append(link(event.text,groupPath(r,'calendar')),note(dayName(event.when)+' · '+hour(event.when)),line(faces(ids),note(ids.length+' going')))
-  }else box.append(small('Make a plan',()=>planIn(r)))
+  }else box.replaceChildren()
  },()=>box.replaceChildren(note('Check Room access.')))
  syncGrid(r,area,true)
 }
@@ -238,14 +244,16 @@ async function homeContext(n){
  flowId=r.id;await profiles(r.participants)
  if(n!==generation)return
  sidePanel(r)
+ if(rooms.length>1){const selector=el('div','gTools');$('context').prepend(selector);roomPick(selector,rooms,r)}
  watchLive(doc(db,'oneSpaces',r.id),s=>{if(!s.exists()||s.data().participants.join()!==r.participants.join())route()},()=>{$('context').replaceChildren()})
 }
-function feedback(){const c=card('Contact the Gantum team');c.append(link('Help Center','help.html'),link('Safety and reporting','safety.html'),note('Only administrators can read your feedback. Leave out passwords, personal details and private conversations.'));const t=field(c,'Describe a problem or suggest a change','textarea');t.maxLength=600;c.append(action('Send feedback',async()=>{await api('feedback',{page:'hub',text:t.value});t.value='';say('Feedback sent.')}))}
+function feedback(){const c=card('Contact the Gantum team');c.append(link('Help Center','help.html'),link('Safety and reporting','safety.html'),small('Show first-use guide again',()=>{try{localStorage.removeItem('gantum.first.'+user.uid)}catch{}location.hash='#pulse'}),note('Only administrators can read your feedback. Leave out passwords, personal details and private conversations.'));const t=field(c,'Describe a problem or suggest a change','textarea');t.maxLength=600;c.append(action('Send feedback',async()=>{await api('feedback',{page:'hub',text:t.value});t.value='';say('Feedback sent.')}))}
 async function dashboard(n){
  const flags=(await getDoc(doc(db,'oneConfig','main'))).data()||{};if(n!==generation)return;
  const c=card('Maintenance'),announcement=field(c,'Announcement · leave blank to clear','textarea',flags.announcement||'');announcement.maxLength=280;
  const fields={};for(const [k,t] of Object.entries({spacePosts:'Room posting',discoverPosts:'Discover publishing',calls:'New calls'}))fields[k]=field(c,t,'checkbox',flags[k]!==false);
  c.append(action('Save site controls',async()=>{await api('flags',{announcement:announcement.value,...Object.fromEntries(Object.entries(fields).map(([k,x])=>[k,x.checked]))});say('Controls updated.')}), link('Firebase usage and moderation console','https://console.firebase.google.com/project/gantum-e0a55/overview'),note('Account suspensions, deletion requests, private-content moderation and comprehensive statistics require review through the Firebase console by the project operator.'));
+ const closures=card('Account closure requests');watchLive(query(collection(db,'closureRequests3'),orderBy('at','asc'),limit(50)),s=>{closures.replaceChildren(el('h2','','Account closure requests'));for(const d of s.docs)closures.append(note('Account '+d.id+' · '+time(d.data().at)));if(!s.size)closures.append(note('No pending requests.'));closures.append(note('Review in Firebase with a trusted administrator. Do not mark complete until retained data and account access have been addressed.'))},()=>closures.append(note('Could not check requests.')));
  for(const [source,title] of [['reports','Safety reports'],['oneFeedback','Feedback']]){
  const queue=card(title);const rows=asRows(await getDocs(query(collection(db,source),orderBy('createdAt','desc'),limit(50))));if(n!==generation)return;
  if(!rows.length)queue.append(note('Queue clear.'));
@@ -272,11 +280,13 @@ async function route(){
  if(admin&&view==='settings')root.prepend(link('Control center','#admin'))
  const load=el('div','one-loading','Loading…');load.role='status';root.append(load);
  if(['pulse','matches'].includes(view))load.remove();
- try{await ({...Object.fromEntries(Object.keys(flowNames).map(k=>[k,flow])),matches:pulse,pulse,rooms:spaces,capsules,memories,alerts,settings,messages:()=>location.assign('chat.html'),circle:()=>location.assign('social.html'),discover:()=>location.assign('discover.html'),calls:()=>recent('history',n),saved:()=>recent('saved',n),feedback,admin:dashboard})[view](n)}
+ try{await ({...Object.fromEntries(Object.keys(flowNames).map(k=>[k,flow])),matches:pulse,pulse,rooms:spaces,capsules,memories,alerts,settings,messages:()=>location.assign('chat.html'),circle:()=>location.assign('social.html'),discover:()=>location.assign('discover.html'),calls:()=>recent('history',n),search:searchAll,saved:()=>recent('saved',n),feedback,admin:dashboard})[view](n)}
  catch(e){if(n===generation)root.append(note(e.message||'Could not load this page.'),action('Retry',route))}finally{load.remove()}
 }
-addEventListener('hashchange',route);$('logout').onclick=()=>signOut(auth);
-onAuthStateChanged(auth,async u=>{if(!u){initializing=true;generation++;subs.forEach(stop=>stop());subs=[];root.replaceChildren();location.replace('signin.html');return}user=u;initializing=true;
+addEventListener('hashchange',route);addEventListener('offline',()=>{if(user&&!initializing){subs.forEach(stop=>stop());subs=[];generation++;root.replaceChildren(note('Connection lost. Reconnect to check your private content.'),small('Retry',route));$('context').replaceChildren();document.querySelectorAll('dialog.one-dialog[open]').forEach(d=>d.close())}});addEventListener('online',route);
+ document.addEventListener('visibilitychange',()=>{if(!user||initializing||view!=='together')return;if(document.hidden){subs.forEach(stop=>stop());subs=[];generation++;root.replaceChildren(note('Checking friendship permissions when you return.'));$('context').replaceChildren();document.querySelectorAll('dialog.one-dialog[open]').forEach(d=>d.close())}else route()});
+ $('logout').onclick=()=>signOut(auth);
+onAuthStateChanged(auth,async u=>{if(!u){initializing=true;generation++;people.clear();subs.forEach(stop=>stop());subs=[];root.replaceChildren();location.replace('signin.html');return}user=u;initializing=true;people.clear();
  try{const [p,isAdmin]=await Promise.all([ensureProfile(u),getDoc(doc(db,'sparkAdmin','main')).then(s=>s.data()?.uid===u.uid).catch(()=>false)]);if(auth.currentUser?.uid!==u.uid)return;admin=isAdmin;people.set(u.uid,p);avatar($('myAvatar'),p);$('accountName').textContent=label(p);$('logout').disabled=false;initializing=false;await route()}catch{root.replaceChildren(note('Could not open your account.'),action('Retry',()=>location.reload()))}});
 
 
@@ -286,8 +296,8 @@ const expires=t=>(t?.toMillis?.()||0)+day;
 const privateRows=async q=>asRows(await getDocsFromServer(q));
 function tick(fn){fn();const id=setInterval(fn,1000);subs.push(()=>clearInterval(id))}
 function watchLive(q,fn,lost){
- const n=generation;const stop=onSnapshot(q,{includeMetadataChanges:true},s=>{
-  if(n===generation&&!s.metadata.hasPendingWrites&&!s.metadata.fromCache)fn(s)
+ const n=generation;let verified=false;const stop=onSnapshot(q,{includeMetadataChanges:true},s=>{
+  if(n!==generation||s.metadata.hasPendingWrites)return;if(s.metadata.fromCache){if(verified||!navigator.onLine){verified=false;lost()}return}verified=true;fn(s)
  },()=>{if(n===generation)lost()});subs.push(stop);return stop
 }
 function small(t,fn){return action(t,fn,'one-button two-sub')}
@@ -317,8 +327,8 @@ function keyOf(t){return Array.from(new TextEncoder().encode(t.normalize('NFKC')
 async function pulse(n){
  const intro=card('Who’s up for it?');intro.classList.add('two-intro');
  intro.append(note('Pick an activity and choose friends. You only see a match if you both pick each other and the same activity within 24 hours.'));
- const chips=line();chips.classList.add('gGrid');intro.after(chips)
- if(view==='matches'){intro.remove();chips.remove()}
+ const chips=line();chips.classList.add('gGrid');intro.after(chips);const guide=el('section','gFirstSteps');chips.after(guide);guide.hidden=true
+ if(view==='matches'){intro.remove();chips.remove();guide.remove()}
  const section=card(view==='matches'?'Matches':'Your picks'),rows=vbox(section);
  section.append(line(small('Refresh matches',()=>refresh()),link('Room invites','#rooms'),link('How Pulse works','pulse.html')));
  let ids=null,contactError=null;
@@ -349,7 +359,14 @@ async function pulse(n){
   if(contactError)throw contactError;
   const out=document.createDocumentFragment();let end=Infinity;
  Array.from(chips.children).forEach((b,j)=>{const p=picks.find(x=>expires(x.at)>Date.now()&&x.title===labels[j]);b.setAttribute('aria-pressed',String(!!p));if(p)b.onclick=()=>choose(p.title,p.peers);else b.onclick=()=>choose(j===8?'':labels[j])})
-  if(!picks.length&&view!=='matches')out.append(note('Your first pick will appear here.'));
+  if(view!=='matches'){
+   let dismissed=false;try{dismissed=localStorage.getItem('gantum.first.'+user.uid)==='1'}catch{}
+   const stage=firstStep({contacts:ids.length,picks:picks.length,dismissed});guide.hidden=stage==='done'||stage==='skipped';guide.replaceChildren();
+   if(stage!=='done'&&stage!=='skipped') {
+    guide.append(el('h2','',stage==='contact'?'Start with one friend':'Make your first Pulse'),note(stage==='contact'?'Add a friend by their @username and wait for them to accept.':'Choose an activity above and select a friend. They can make their own pick privately.'));
+    guide.append(line(stage==='contact'?link('Add a contact','chat.html?add=1'):small('Choose an activity',()=>chips.querySelector('button')?.focus()),small('Skip guide',()=>{guide.hidden=true;try{localStorage.setItem('gantum.first.'+user.uid,'1')}catch{}})));
+   }if(!picks.length)out.append(note('Your first pick will appear here.'));
+  }
   if(picks.length===40)out.append(note('Showing your 40 latest picks. Removing one brings older picks into view.'));
   for(const p of picks){
    if(i!==pass||n!==generation)return;
@@ -367,7 +384,7 @@ async function pulse(n){
       if(p.id===ping)await setDoc(doc(db,'users',id,'v2Pings',user.uid),{at:serverTimestamp(),k:p.id}).catch(()=>{});
      }catch(e){if(e.code!=='permission-denied')throw e}
     }));
-    if(matched.length){d.classList.add('gMatch');d.append(faces([...matched,user.uid]),el('strong','two-match',matched.map(identities).join(', ')+' · matched'),action('Plan in a Room',()=>quickDialog(p.title,matched)))}else if(view==='matches'){d.remove();continue}
+    if(matched.length){d.classList.add('gMatch');d.append(faces([...matched,user.uid]),el('strong','two-match',matched.map(identities).join(', ')+' · matched'),action('Find a time',()=>matchToSync(p.title,matched)))}else if(view==='matches'){d.remove();continue}
     else d.append(note('No matches yet. No invites sent.'));
    }
    d.append(line(small(live?'Edit':'Pick again',()=>choose(p.title,p.peers)),small(live?'Stop':'Remove',async()=>{
@@ -378,7 +395,7 @@ async function pulse(n){
  }
  const safeRefresh=()=>refresh().catch(()=>rows.replaceChildren(note('Reconnect and refresh your picks.')));
  await refresh();if(n!==generation)return;
- if(!ids.length)root.append(link('Add your first contact in Messages →','chat.html'));
+ if(!ids.length&&view==='matches')root.append(link('Add your first contact in Messages →','chat.html?add=1'));
  let last=0;
  watchLive(query(mine('v2Pings'),orderBy('at','desc'),limit(1)),s=>{
   const t=s.docs[0]?.data().at?.toMillis();if(t&&t!==last&&Date.now()-t<60000)safeRefresh();last=t
@@ -491,8 +508,9 @@ async function chooseRoom(n,title,explanation,load){
  if(!rooms.length){c.append(note('Create or join a lasting Room to get started.'));return}
  const pick=field(c,'Lasting Room','select',rooms.find(r=>r.id===selected)?.id||rooms[0].id,rooms.map(r=>[r.id,r.name]));
  const area=vbox(root);
- const draw=async()=>{
-  const r=rooms.find(x=>x.id===pick.value);selected=r.id;area.replaceChildren();const target=vbox(area);
+ let stopRoom;const draw=async()=>{
+  stopRoom?.();const r=rooms.find(x=>x.id===pick.value);selected=r.id;area.replaceChildren();const target=vbox(area);
+  stopRoom=watchLive(doc(db,'oneSpaces',r.id),s=>{if(!s.exists()||JSON.stringify(s.data().participants)!==JSON.stringify(r.participants))route()},()=>{target.replaceChildren(note('Room access could not be confirmed.'));document.querySelectorAll('dialog.one-dialog[open]').forEach(d=>d.close())});
   try{await profiles(r.participants);if(target.isConnected)await load(r,target,draw)}catch{target.replaceChildren(note('Could not open this Room. Check membership and connection.'),small('Retry',draw))}
  };
  pick.onchange=draw;await draw()
@@ -509,7 +527,7 @@ function capsules(n){
    b.set(ref,{at:serverTimestamp(),opens,title:requiredText(title),author:user.uid,audience:r.participants,cancelled:false});await b.commit();dialog.close();await reload()
   }))
  }),small('Refresh',reload)));
- const data=(await privateRows(query(caps,where('audience','array-contains',user.uid)))).filter(d=>!d.cancelled).sort((a,b)=>a.opens.toMillis()-b.opens.toMillis());
+ const data=(await privateRows(query(caps,where('audience','array-contains',user.uid),where('at','>=',joinedAfter(r))))).filter(d=>!d.cancelled).sort((a,b)=>a.opens.toMillis()-b.opens.toMillis());
  if(!data.length)top.append(note('No capsules yet in this Room.'));
  for(const x of data){
   const c=card(x.title,area),ref=doc(caps,x.id),letters=collection(ref,'letters'),mine=doc(letters,user.uid),sealed=x.opens.toMillis()>Date.now();
@@ -548,7 +566,7 @@ function memories(n){
    clear();const tag=month.value;if(!/^\d{4}-\d\d$/.test(tag))throw Error('Choose a month.');
    const from=new Date(tag+'-01T00:00:00'),to=new Date(from);to.setMonth(to.getMonth()+1);
    const subset=(ref,by,max)=>privateRows(query(ref,where(by,'>=',Timestamp.fromDate(from)),where(by,'<',Timestamp.fromDate(to)),orderBy(by,'desc'),limit(max)));
-   const items=await subset(collection(db,'oneSpaces',r.id,'items'),'createdAt',100);
+   const items=await privateRows(query(collection(db,'oneSpaces',r.id,'items'),where('createdAt','>=',Timestamp.fromMillis(Math.max(+from,joinedAfter(r).toMillis()))),where('createdAt','<',Timestamp.fromDate(to)),orderBy('createdAt','desc'),limit(100)));
    const extras=saved.checked?await subset(mine('saved'),'at',20):[];
    for(const x of extras){
     const snap=await getDocFromServer(doc(db,'conversations',x.room,'messages',x.message)).catch(()=>null);
@@ -568,8 +586,8 @@ function memories(n){
   }))
  })
 }
-import {glyph,roomArt} from './one-shell.js?v=211'
-import {times,midnight,segments,safeSlots,daysFrom,step} from './times21.js'
+import {glyph,roomArt} from './one-shell.js?v=301'
+import {times,midnight,segments,fitWindows,safeSlots,daysFrom,step} from './times21.js?v=301'
 let path=[],flowId='',focusedDay=midnight(),focusedTime=0
 const pulseTabs={pulse:'Activities',matches:'Matches',today:'Today',sync:'Sync',plans:'Plans',someday:'Someday'}
 const flowNames={sync:'Sync',plans:'Plans',today:'Today',someday:'Someday',together:'Together',replay:'Replay',tasks:'Tasks',polls:'Polls',gallery:'Albums'}
@@ -586,23 +604,107 @@ const friendly=(t,options)=>new Date(t).toLocaleString(undefined,options)
 const dayName=t=>friendly(t,{weekday:'short',month:'short',day:'numeric'})
 const hour=t=>friendly(t,{hour:'numeric',minute:'2-digit'})
 const range=x=>hour(x.start)+' – '+hour(x.end)
+const planRange=x=>planTimeLabel(x.start,x.end,dayName,hour)
 const face=id=>avatar(el('span','gFace'),people.get(id))
 function faces(ids){let p=el('div','gPile');for(const id of ids.slice(0,6))p.append(face(id));if(ids.length>6)p.append('+'+(ids.length-6));return p}
+import {planState,validPlanTime} from './plan-model.js?v=301';
 const groupPath=(r,k='chat')=>'#rooms/'+r.id+'/'+k
+const joinedAfter=r=>r.joinedAt?.[user.uid]||Timestamp.fromMillis(0);
+const roomHistory=r=>where('createdAt','>=',joinedAfter(r));
+const roomPlans=r=>query(collection(db,'oneSpaces',r.id,'plans3'),where('audience','array-contains',user.uid),roomHistory(r),limit(100));
+const planURL=(r,x)=>groupPath(r,'calendar')+'?plan='+encodeURIComponent(x.id);
+let pulsePlan=null,desiredDuration=90;
+function followSharedPlans(r,where,{compact=false}={}){
+ const n=generation;const box=vbox(where);let focused=false;
+ watchLive(roomPlans(r),s=>{
+   if(n!==generation||!box.isConnected)return;
+   box.replaceChildren();
+   const rows=asRows(s).filter(x=>!x.cancelled&&(!compact||x.end>Date.now())).sort((a,b)=>Number(b.pinned)-Number(a.pinned)||a.start-b.start);
+   if(!rows.length){if(compact)box.append(small('Make a plan',()=>planIn(r)));return}
+   for(const x of compact?rows.slice(0,2):rows)planCard(box,r,x,compact);
+   const id=new URLSearchParams(location.hash.split('?')[1]).get('plan');
+   if(id&&!focused){focused=true;box.querySelector('[data-plan="'+CSS.escape(id)+'"]')?.scrollIntoView({block:'start'})}
+ },()=>box.replaceChildren(note('Shared plans could not be checked.'),small('Retry',route)));
+}
+function planCard(where,r,x,compact=false){
+ const c=card('',where);c.classList.add('gSharedPlan');c.dataset.plan=x.id;
+ const state=planState(x,r.participants,r.joinedAt),status=x.cancelled?'Cancelled':state.membershipChanged?'Participants changed · reschedule required':state.confirmedAll?'Confirmed':'Awaiting confirmation';
+ c.append(line(el('strong','',x.title),el('span','gPlanStatus',status)),note(planRange(x)),note(state.confirmed.length+' / '+state.people.length+' confirmed'+(x.pinned?' · Pinned':'')));
+ if(x.revision>1&&x.previousStart!=null&&x.previousEnd!=null)c.append(note('Previous time: '+planRange({start:x.previousStart,end:x.previousEnd})+' · Current: '+planRange(x)));
+ if(compact){c.append(link('Open plan',planURL(r,x)));return}
+ if(x.place)c.append(note(x.place));
+ c.append(note('Only selected Room members can see this plan. Confirmation is for this version of the time, not attendance.'));
+ if(!x.cancelled&&!state.membershipChanged&&x.start>Date.now()){
+  const mine=x.confirmations?.[user.uid]===x.revision;
+  c.append(action(mine?'Withdraw confirmation':'Confirm this time',async()=>{
+   const ref=doc(db,'oneSpaces',r.id,'plans3',x.id);
+   await runTransaction(db,async tx=>{const current=(await tx.get(ref)).data();if(!current||current.revision!==x.revision||current.cancelled)throw Error('This plan has changed. Review the latest time.');tx.update(ref,new FieldPath('confirmations',user.uid),mine?deleteField():x.revision,'updatedAt',serverTimestamp())})
+  }))
+ }
+ if(x.owner===user.uid&&!x.cancelled){
+  const ref=doc(db,'oneSpaces',r.id,'plans3',x.id);
+  c.append(line(small('Edit time',()=>planIn(r,x.title,x.start,'',Math.round((x.end-x.start)/60000),x.audience,x)),small(x.pinned?'Unpin plan for everyone with access':'Pin plan for everyone with access',()=>updateDoc(ref,{pinned:!x.pinned,updatedAt:serverTimestamp()})),small('Cancel plan',async()=>{if(confirm('Cancel the shared plan for everyone?'))await updateDoc(ref,{cancelled:true,updatedAt:serverTimestamp()})})))
+ }
+ if(state.membershipChanged&&!state.people.includes(x.owner)&&x.start>Date.now())c.append(note('The original organizer left. Create a separate plan with your own details; the old plan stays unconfirmed.'),small('Create a replacement plan',()=>planIn(r,'',0,'',90,state.people)));
+}
+async function matchToSync(title,matches){
+ const n=generation,group=[...new Set([user.uid,...matches])];
+ const rooms=await privateRows(query(collection(db,'oneSpaces'),where('participants','array-contains',user.uid)));
+ if(n!==generation)return;
+ const eligible=rooms.filter(r=>group.every(id=>r.participants.includes(id)));
+ const {body,dialog}=showDialog('Find time for '+title);
+ if(eligible.length){
+  const choose=field(body,'Existing Room','select',eligible[0].id,eligible.map(r=>[r.id,r.name]));
+  body.append(action('Open Sync',()=>{pulsePlan={title,audience:group,room:choose.value};selected=flowId=choose.value;dialog.close();location.hash='#sync'}))
+ }else{
+  body.append(note('Create a lasting Room, then wait for the invited friends to accept. Their availability stays private until they choose to share.'));
+  const name=lockText(field(body,'Room name','text',title),60);
+  body.append(action('Create and invite',async()=>{
+   const {id}=await api('space',{name:requiredText(name)});
+   const result=await Promise.allSettled(matches.map(target=>api('invite',{room:id,target})));
+   pulsePlan={title,audience:group,room:id};dialog.close();selected=flowId=id;location.hash='#rooms/'+id+'/members';
+   say(result.some(x=>x.status==='rejected')?'Room created; some invites could not be sent.':'Room created. Open Sync after everyone accepts.')
+  }))
+ }
+ body.append(small('Use a 24-hour Room instead',()=>{dialog.close();return quickDialog(title,matches)}))
+}
 const sendTo=id=>'chat.html?room='+encodeURIComponent([user.uid,id].sort().join('_'))
 function roomPick(where,rooms,r){
  const s=field(where,'Room','select',r.id,rooms.map(x=>[x.id,x.name]))
  s.onchange=()=>{selected=flowId=s.value;focusedTime=0;route()}
 }
-function planIn(r,title='',when=0,origin=''){
- const {body,dialog}=showDialog('Plan in '+r.name),name=lockText(field(body,'Activity','text',title),1000),date=field(body,'Start · your local time','datetime-local')
- if(when)date.value=new Date(when-new Date(when).getTimezoneOffset()*60000).toISOString().slice(0,16)
- body.append(note('All Room members can see this plan and replies.'),action('Share plan',async()=>{
-  const t=dateTime(date).toMillis()
-  if(t<=Date.now())throw Error('Choose a future start time.')
-  await api('post',{room:r.id,kind:'calendar',text:requiredText(name),when:t})
-  dialog.close();say('Plan shared');location.hash=groupPath(r,'calendar')
- }))
+function planIn(r,title='',when=0,origin='',duration=90,audience=null,existing=null){
+ const {body,dialog}=showDialog((existing?'Revise plan':'Plan')+' in '+r.name),name=lockText(field(body,'Activity','text',title),120),date=field(body,'Start · your local time','datetime-local')
+ if(when)date.value=new Date(when-new Date(when).getTimezoneOffset()*60000).toISOString().slice(0,16);
+ const len=field(body,'Duration','select',String(duration),Array.from({length:12},(_,i)=>(i+1)*30).map(v=>[String(v),v+' minutes']));
+ const place=lockText(field(body,'Meeting point (optional)','text',existing?.place||''),200);
+ const selected=(existing?planState(existing,r.participants,r.joinedAt).people:(audience||r.participants)).filter(id=>r.participants.includes(id));
+ const choices=selected.filter(id=>id!==user.uid).map(id=>[id,field(body,identities(id),'checkbox',true)]);
+ const description=note(existing?'Changing the time, activity, meeting point or participants clears confirmations. Only original participants still in the Room may remain.':'Only the listed members receive this plan. New Room members will not automatically receive it.');
+ const preview=note('');preview.setAttribute('aria-live','polite');
+ const readForm=()=>{const start=Date.parse(date.value),duration=Number(len.value);return {title:name.value.trim(),start,end:start+duration*60000,place:place.value.trim(),audience:availableAudience(choices.filter(([,i])=>i.checked).map(([id])=>id),user.uid)}};
+ body.append(description,preview);
+ const save=action(existing?'Save revised time':'Share plan',async()=>{
+  const data=readForm(),duration=Number(len.value);
+  if(!data.title||!validPlanTime(data.start,duration))throw Error('Choose an activity, future time and duration.');
+  if(existing&&!planChanged(existing,data))throw Error('No changes to save.');
+  Object.assign(data,{confirmations:{},updatedAt:serverTimestamp()});
+  let id;
+  if(existing){
+   const ref=doc(db,'oneSpaces',r.id,'plans3',existing.id);id=ref.id;
+   await runTransaction(db,async tx=>{const current=(await tx.get(ref)).data();if(!current||current.revision!==existing.revision||current.cancelled)throw Error('The plan has changed. Reopen it.');if(!planChanged(current,data))throw Error('No changes to save.');tx.update(ref,{...data,revision:current.revision+1,previousStart:current.start,previousEnd:current.end})})
+  }else{
+   const ref=doc(collection(db,'oneSpaces',r.id,'plans3'));id=ref.id;
+   const batch=writeBatch(db);stamp(batch,'space',id);batch.set(ref,{...data,owner:user.uid,revision:1,cancelled:false,pinned:false,createdAt:serverTimestamp()});await batch.commit()
+  }
+  dialog.close();say(existing?'Plan revised. Confirm again.':'Plan shared');location.hash=planURL(r,{id});if(existing)route()
+ });
+ body.append(save);
+ const updatePreview=()=>{const next=readForm(),valid=next.title&&validPlanTime(next.start,Number(len.value)),changed=!existing||planChanged(existing,next);
+  save.disabled=!valid||!changed;
+  preview.textContent=(valid?((existing?'Previous: '+planRange(existing)+' · Proposed: ':'Time: ')+planRange(next)):'Choose an activity and a future time.')+' · Recipients ('+next.audience.length+'): '+next.audience.map(identities).join(', ')+(existing?(changed?' · Everyone included must confirm again.':' · No changes to save.'):'');
+ };
+ [name,date,len,place,...choices.map(([,i])=>i)].forEach(input=>{input.addEventListener('input',updatePreview);input.addEventListener('change',updatePreview)});updatePreview();
 }
 function responseBlock(c,r,x){
  const states=x.kind==='calendar'?['Pass','Going','Maybe']:x.kind==='gallery'?['Remove from Replay','Remember']:['Undo interest','I’m interested']
@@ -634,39 +736,68 @@ async function flow(n){
  if(!s.exists())return lost()
  if(JSON.stringify(s.data().participants)!==JSON.stringify(r.participants)){area.replaceChildren();route()}
  },lost)
- if(view==='sync')return syncGrid(r,area,false)
+ if(view==='sync'){syncGrid(r,area,false);const shared=card('Current Room plans',root);followSharedPlans(r,shared,{compact:true});return}
  if(['someday','tasks','polls','gallery'].includes(view))return roomPanel(r,area,view)
  if(view==='plans'||view==='today'){
   bar.append(action('New plan',()=>planIn(r)))
   return roomPanel(r,area,'calendar',true)
  }
  const together=view==='together'
- let focus='',events=[],caps=[],loaded=false
+ let focus='',events=[],caps=[],canonical=[],loaded=false,consent=[false,false],consentReady=[false,false],stopConsent=[],consentCheck=0,consentSaving=false
  if(together){
   const friends=(await contactList()).filter(id=>r.participants.includes(id))
   if(!area.isConnected)return
   if(!friends.length){area.append(note('Choose a Room that includes an accepted contact.'));return}
   focus=friends[0]
   const choices=el('div','gPeople');bar.after(choices)
-  for(const id of friends){const b=small(identities(id),()=>{focus=id;for(const x of choices.children)x.setAttribute('aria-pressed',String(x===b));render()});b.prepend(face(id));b.setAttribute('aria-pressed',String(id===focus));choices.append(b)}
-  watchLive(query(collection(db,'oneSpaces',r.id,'v2Capsules'),where('audience','array-contains',user.uid),limit(50)),s=>{caps=asRows(s);render()},()=>{caps=[];render()})
+  for(const id of friends){const b=small(identities(id),()=>{focus=id;for(const x of choices.children)x.setAttribute('aria-pressed',String(x===b));checkConsent()});b.prepend(face(id));b.setAttribute('aria-pressed',String(id===focus));choices.append(b)}
+  checkConsent();
+  watchLive(query(collection(db,'oneSpaces',r.id,'v2Capsules'),where('audience','array-contains',user.uid),where('at','>=',joinedAfter(r)),limit(50)),s=>{caps=asRows(s);render()},()=>{caps=[];render()})
+ }
+ function checkConsent(){
+  stopConsent.forEach(stop=>stop());stopConsent=[];consent=[false,false];consentReady=[false,false];const id=focus,check=++consentCheck;
+  area.replaceChildren(note('Checking mutual consent…'));
+  for(const [i,ref] of [us('together3',id),doc(db,'users',id,'together3',user.uid)].entries()){
+   let live=false;
+   const valid=()=>id===focus&&check===consentCheck&&area.isConnected;
+   const verified=s=>{if(!valid())return;consentReady[i]=true;consent[i]=s.data()?.enabled===true;render()};
+   const denied=()=>{if(!valid())return;consentReady[i]=true;consent[i]=false;render()};
+   stopConsent.push(watchLive(ref,s=>{live=true;verified(s)},()=>{live=true;denied()}));
+   getDocFromServer(ref).then(s=>{if(!live)verified(s)},()=>{if(!live)denied()})
+  }
  }
  function render(){
-  if(denied||!loaded||!area.isConnected)return
+  if(denied||!area.isConnected)return;
+  if(together&&(!consentReady.every(Boolean)||!consent.every(Boolean))){
+   area.replaceChildren();const c=card('Together · '+identities(focus),area);
+   c.append(note('Both friends must opt in before a friendship view appears. Only mutually remembered items from this Room are included. You can withdraw permission anytime.'));
+   if(consentReady.every(Boolean)){
+    const target=focus,withdraw=consent[0];
+    const button=action(consentSaving?'Saving permission…':withdraw?'Withdraw my permission':'Allow Together with this friend',async()=>{
+     if(consentSaving||target!==focus||!area.isConnected)return;
+     consentSaving=true;render();
+     try{const ref=us('together3',target);if(withdraw)await deleteDoc(ref);else await setDoc(ref,{enabled:true,at:serverTimestamp()})}
+     finally{consentSaving=false;if(area.isConnected&&target===focus)checkConsent()}
+    });button.disabled=consentSaving;c.append(button);
+   }
+   c.append(note(consentReady.every(Boolean)?(consent[0]?'Waiting for your friend’s permission.':'Not shared yet.'):'Checking permissions…'),small('Check permissions again',checkConsent));return
+  }
+  if(!loaded)return
   const mine=x=>x.responses?.[user.uid]===1
-  const rows=events.filter(x=>['calendar','gallery'].includes(x.kind)&&mine(x)&&(!together||x.responses?.[focus]===1))
+  const currentPlans=canonical.filter(x=>!x.cancelled&&!planState(x,r.participants,r.joinedAt).membershipChanged).map(x=>({id:x.id,kind:'calendar',text:x.title,when:x.start,createdAt:x.createdAt,responses:Object.fromEntries(x.audience.filter(id=>x.confirmations?.[id]===x.revision).map(id=>[id,1]))}));
+  const rows=[...events,...currentPlans].filter(x=>['calendar','gallery'].includes(x.kind)&&mine(x)&&(!together||x.responses?.[focus]===1))
   const upcoming=rows.filter(x=>x.when>Date.now()).sort((a,b)=>a.when-b.when)
   const past=rows.filter(x=>!x.when||x.when<=Date.now()).sort((a,b)=>(b.when||b.createdAt.toMillis())-(a.when||a.createdAt.toMillis()))
   const photos=past.filter(x=>x.photo).length
   area.replaceChildren()
   const head=card(together?'You & '+identities(focus):'Your Replay',area)
-  head.append(faces(together?[user.uid,focus]:[user.uid]),note(together?'Based on shared Going replies and photos you both chose to remember.':'Plans marked Going and Room photos you chose to remember.'),note('Latest 100 Room entries · replies don’t confirm attendance.'))
+  head.append(faces(together?[user.uid,focus]:[user.uid]),note(together?'Based on shared plan confirmations, Going replies and photos you both chose to remember.':'Plans you confirmed or marked Going, and Room photos you chose to remember.'),note('Latest 100 Room entries · replies don’t confirm attendance.'))
   head.classList.add('gFriends');const counts=el('div','gStats')
   for(const [num,label] of [[past.length-photos,'Past plans'],[photos,'Photos'],[upcoming.length,'Upcoming'],...(together?[[caps.filter(x=>!x.cancelled&&x.audience.includes(focus)).length,'Shared capsules (up to 50)']]:[])]){
    const stat=el('div');stat.append(el('strong','',num),note(label));counts.append(stat)
   }
   head.append(counts,line(link('Plans',groupPath(r,'calendar')),link('Albums',groupPath(r,'gallery')),link('Monthly memories','#memories')))
-  if(together)head.append(link('Message '+identities(focus),sendTo(focus)))
+  if(together)head.append(link('Message '+identities(focus),sendTo(focus)),small('Withdraw Together permission',async()=>{await deleteDoc(us('together3',focus));checkConsent();say('Permission withdrawn.')}))
   for(const [title,items] of [['Coming up',upcoming],['Looking back',past]]){
    const c=card(title,area)
    if(!items.length)c.append(note('Nothing here yet.'))
@@ -675,18 +806,20 @@ async function flow(n){
     const d=el('div','two-row');d.append(note(dayName(x.when||x.createdAt.toMillis())+(x.when?' · '+hour(x.when):'')),el('h3','',x.text));if(x.photo)photoView(d,x.photo);c.append(d)}
   }
  }
- watchLive(query(collection(db,'oneSpaces',r.id,'items'),orderBy('createdAt','desc'),limit(100)),s=>{events=asRows(s);loaded=true;render()},lost)
+ watchLive(roomPlans(r),s=>{canonical=asRows(s);render()},()=>{canonical=[];render()});
+ watchLive(query(collection(db,'oneSpaces',r.id,'items'),roomHistory(r),orderBy('createdAt','desc'),limit(100)),s=>{events=asRows(s);loaded=true;render()},lost)
 }
 function syncGrid(r,area,mini){
- let failed=false
- const slots=new Map(),waiting=new Set(r.participants),docFor=id=>doc(db,'oneSpaces',r.id,'windows',id)
+ let failed=false,expanded=false;const shared=new Set();
+ const subset=pulsePlan?.room===r.id?pulsePlan.audience.filter(id=>r.participants.includes(id)):r.participants;
+ const slots=new Map(),waiting=new Set(subset),docFor=id=>doc(db,'oneSpaces',r.id,'windows',id)
  const today=midnight(),days=daysFrom(today,35)
  if(!days.some(d=>+d===+focusedDay))focusedDay=today
  function edit(){
   const date=focusedDay,own=slots.get(user.uid)||new Set()
   const {dialog,body}=showDialog(dayName(date)+' · '+r.name)
   const options=el('div','gSlots'),active=new Set(own)
-  body.append(note('Select half hours in your local time. Saving shares all selected times with the current Room members, including new members. Unselected times stay unspecified.'),options)
+  body.append(note('Select half hours in your local time. Saving shares selected times only with the current Room members. People joining later do not automatically receive them. Unselected times stay unspecified.'),options)
   let previous=''
   const future=times(date).filter(t=>t>Date.now())
   if(!future.length)options.append(note('No more half hours today. Choose another day.'))
@@ -712,11 +845,11 @@ function syncGrid(r,area,mini){
   const c=card(mini?'Sync':friendly(focusedDay,{month:'long',year:'numeric'}),area)
   let list=mini?days.slice(0,7):days
   const grid=el('div','gDays')
-  const spans=d=>segments(d,slots,Date.now())
+  const spans=d=>fitWindows(d,slots,Date.now(),desiredDuration)
   for(const d of list.slice(0,7))grid.append(el('span','',friendly(d,{weekday:'short'})))
   for(const d of list){
-   const max=spans(d)[0]?.ids.length||0,total=r.participants.length
-   const b=action(String(d.getDate()),()=>{focusedDay=d;focusedTime=0;paint()},'gDay gLevel'+(max===total?4:Math.ceil(max/total*3)))
+   const max=spans(d)[0]?.ids.length||0,total=subset.length
+   const b=action(String(d.getDate()),()=>{focusedDay=d;focusedTime=0;expanded=false;paint()},'gDay gLevel'+(max===total?4:Math.ceil(max/total*3)))
    if(+d===+today)b.setAttribute('aria-current','date')
    if(!mini)b.append(el('small','',max+' / '+total))
    b.setAttribute('aria-label',dayName(d)+' · '+max+' of '+total+' free');b.setAttribute('aria-pressed',String(+d===+focusedDay));grid.append(b)
@@ -724,29 +857,84 @@ function syncGrid(r,area,mini){
   if(!mini)c.append(note('Next 35 days · '+dayName(today)+' to '+dayName(days.at(-1))+' · best overlap per day'))
   c.append(grid)
   let windows=spans(focusedDay),best=windows.find(x=>x.start===focusedTime)||windows[0]
-  if(!mini)c.append(line(action('My availability',edit),note('Local time · '+Intl.DateTimeFormat().resolvedOptions().timeZone)))
+  if(!mini){
+ const control=field(c,'Activity duration','select',String(desiredDuration),[30,60,90,120,180,240,360].map(t=>[String(t),t+' min']));control.onchange=()=>{desiredDuration=Number(control.value);focusedTime=0;expanded=false;paint()};
+ c.append(line(action('My availability',edit),note('Local time · '+Intl.DateTimeFormat().resolvedOptions().timeZone)));
+ if(shared.has(user.uid))c.append(small('Stop sharing my times',async()=>{if(confirm('Withdraw your future availability? Existing shared plans remain until cancelled or revised.')){await deleteDoc(docFor(user.uid));say('Sharing stopped. Existing plans are unchanged.')}}));
+ if(pulsePlan?.room===r.id)c.append(line(note(pulsePlan.title+' · '+subset.length+' accepted / '+pulsePlan.audience.length+' invited'),small('Show whole Room',()=>{pulsePlan=null;route()})));
+ c.append(note(shared.size+' of '+subset.length+' have shared availability. Sync uses half-hour increments. Others have not shared or access is unavailable. Existing plans are not cancelled by withdrawing availability.'));
+ }
   c.append(el('h3','',dayName(focusedDay)))
-  if(!best)c.append(note('No shared time yet.'))
-  else if(mini)c.append(note(best.ids.length+' of '+r.participants.length+' free · '+range(best)))
-  else for(const x of windows){
-   let b=small(range(x)+' · '+x.ids.length+' of '+r.participants.length+' free',()=>{focusedTime=x.start;paint()})
-   b.setAttribute('aria-pressed',String(best===x));c.append(b)
+  if(!best)c.append(note(shared.size?'No shared slot fits this duration.':'No one has shared availability yet.'))
+  else if(mini)c.append(note(best.ids.length+' of '+subset.length+' free · '+range(best)))
+  else {
+   const shown=visibleWindows(windows,expanded,focusedTime);
+   for(const x of shown){
+    let b=small(range(x)+' · '+x.ids.length+' of '+subset.length+' free',()=>{focusedTime=x.start;paint()})
+    b.setAttribute('aria-pressed',String(best===x));c.append(b)
+   }
+   if(windows.length>12){const b=small(expanded?'Show fewer times':'Show '+(windows.length-shown.length)+' more times',()=>{expanded=!expanded;paint()});b.setAttribute('aria-expanded',String(expanded));c.append(b)}
   }
   if(mini)c.append(link('Find a time →','#sync'))
   const p=card('People available',area)
   if(best){
    p.append(note(range(best)))
    for(const id of best.ids){let row=line(face(id),el('strong','',identities(id)));if(id!==user.uid)row.append(link('Chat',sendTo(id)));p.append(row)}
-   if(!mini)p.append(action('Plan for this time',()=>planIn(r,'',best.start)),link('Suggest in Room',groupPath(r,'chat')+'?at='+best.start))
+   if(!mini){
+    const audience=availableAudience(best.ids,user.uid);
+    p.append(note('Plan recipients ('+audience.length+'): '+audience.map(identities).join(', ')));
+    if(!best.ids.includes(user.uid))p.append(note('You have no matching shared slot. You are included as organizer; confirm only if this time works for you.'));
+    p.append(action('Plan for this time',()=>planIn(r,pulsePlan?.room===r.id?pulsePlan.title:'',best.start,'',desiredDuration,audience)),link('Suggest in Room',groupPath(r,'chat')+'?at='+best.start))
+   }
   }else p.append(note('Only shared availability appears here.'))
+  if(!mini){for(const id of subset.filter(id=>!best?.ids.includes(id))){const text=shared.has(id)?'No matching shared slot':'Not shared or access unavailable';p.append(line(face(id),el('strong','',identities(id)),note(text)))}}
  }
- function put(id,set){waiting.delete(id);slots.set(id,set);paint()}
- for(const id of r.participants){
+ function put(id,set,has=false){waiting.delete(id);slots.set(id,set);if(has)shared.add(id);else shared.delete(id);paint()}
+ for(const id of subset){
+  let verified=false;
   const stop=onSnapshot(docFor(id),{includeMetadataChanges:true},s=>{
-   if(s.metadata.fromCache||s.metadata.hasPendingWrites)return
-   put(id,safeSlots(s.data()?.slots,Date.now()))
+   if(s.metadata.hasPendingWrites)return;
+   if(s.metadata.fromCache){if(verified){verified=false;put(id,new Set())}return}
+   verified=true;if(id===user.uid)failed=false;put(id,safeSlots(s.data()?.slots,Date.now()),s.exists())
   },()=>{if(id===user.uid)failed=true;put(id,new Set())})
   subs.push(stop)
  }
  const timer=setInterval(()=>{if(+today!==+midnight()){route();return}if(!area.contains(document.activeElement))paint()},60000);subs.push(()=>clearInterval(timer));paint()
+}
+
+async function roomOptions(r){
+ const ref=us('roomPrefs3',r.id),{dialog,body}=showDialog('Room options');
+ try{const cfg=(await getDocFromServer(ref)).data()||{};if(!dialog.open)return;
+  for(const [k,title] of [['pinned','Pin in My Rooms'],['muted','Mute Room activity alerts']]){
+   const input=field(body,title,'checkbox',cfg[k]);input.onchange=async()=>{input.disabled=true;try{await setDoc(ref,{[k]:input.checked},{merge:true});say('Preference saved.')}catch{input.checked=!input.checked;say('Could not save preference.')}finally{input.disabled=false}}
+  }
+  body.append(note('Your preferences are private. Muting stops Room activity alerts only. Invitations, direct messages, linked group conversations and their mentions follow their own settings. Other members are unaffected.'));
+ }catch{body.append(note('Could not confirm your settings.'),small('Retry',()=>{dialog.close();roomOptions(r)}))}
+}
+function searchAll(){
+ const n=generation,c=card('Find a Room, group or plan'),input=field(c,'Search','search'),results=vbox(c);
+ input.placeholder='Type a name or plan title';c.append(note('Searches up to 100 of your accessible Rooms, group chats and plans per Room. Search message text inside a conversation.'));
+ let rooms=[],groups=[],plans=new Map(),planStops=[],ready=false;
+ function draw(){
+  if(n!==generation||!results.isConnected)return;const focused=results.contains(document.activeElement)?document.activeElement.href:null;results.replaceChildren();
+  const term=input.value.trim().toLowerCase();if(!navigator.onLine||!ready){results.append(note('Checking your current access…'));if(focused)input.focus();return}if(!term){results.append(note('Enter a search term.'));return}
+  const rows=[...rooms.map(r=>({name:r.name,url:groupPath(r),type:'Room'})),...groups.map(r=>({name:r.groupName,url:'chat.html?room='+encodeURIComponent(r.id),type:'Group chat'})),...rooms.flatMap(r=>(plans.get(r.id)||[]).filter(x=>!x.cancelled).map(x=>({name:x.title,url:planURL(r,x),type:'Plan · '+r.name+' · '+dayName(x.start)+' '+hour(x.start)})))].filter(x=>x.name?.toLowerCase().includes(term));
+  for(const x of rows.slice(0,100))results.append(line(link(x.name,x.url),note(x.type)));if(!rows.length)results.append(note('No matching accessible items.'));if(focused){const next=[...results.querySelectorAll('a')].find(a=>a.href===focused);(next||input).focus()}
+ }
+ input.oninput=draw;
+ const clear=()=>{rooms=[];groups=[];plans.clear();planStops.forEach(s=>s());planStops=[];ready=false;draw()};
+ watchLive(query(collection(db,'oneSpaces'),where('participants','array-contains',user.uid),limit(100)),s=>{
+  const next=asRows(s);if(ready&&JSON.stringify(next.map(r=>[r.id,r.joinedAt]))===JSON.stringify(rooms.map(r=>[r.id,r.joinedAt]))){rooms=next;draw();return}planStops.forEach(stop=>stop());planStops=[];plans.clear();rooms=next;ready=true;draw();
+  for(const r of rooms)planStops.push(watchLive(roomPlans(r),v=>{if(rooms.some(x=>x.id===r.id)){plans.set(r.id,asRows(v));draw()}},()=>{plans.delete(r.id);draw()}))
+ },clear);
+ watchLive(query(collection(db,'conversations'),where('participants','array-contains',user.uid),limit(100)),s=>{groups=asRows(s).filter(x=>x.type==='group');draw()},()=>{groups=[];draw()});
+ draw();
+}
+
+function closureControl(parent){
+ const ref=doc(db,'closureRequests3',user.uid),box=vbox(parent);
+ watchLive(ref,s=>{box.replaceChildren();
+ if(s.exists())box.append(note('Your closure request was received and is awaiting administrator review. It has not deleted your account, shared messages or media. A trusted adult administrator must review retained records and backups.'),small('Cancel request',()=>deleteDoc(ref)));
+ else box.append(action('Request account closure',async()=>{if(confirm('Send a private account closure request to the site operator? This does not immediately delete your account.'))await setDoc(ref,{at:serverTimestamp(),state:'requested'})}));
+ },()=>box.replaceChildren(note('Could not check closure requests.'),small('Retry',route)))
 }

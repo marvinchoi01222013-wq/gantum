@@ -1,4 +1,4 @@
-import {db} from "./account.js";
+import {db} from "./account.js?v=301";
 import {collection,doc,getDoc,setDoc,deleteDoc,query,where,onSnapshot,serverTimestamp,getCountFromServer} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 export const followId=(from,to)=>from+"~"+to;
 export const memberLink=uid=>"member.html?uid="+encodeURIComponent(uid);
