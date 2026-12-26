@@ -279,3 +279,146 @@ body.g21{margin:0;background-image:radial-gradient(ellipse at top left,#68c99721
 .g21 #callDialog .call-state{font-variant-numeric:tabular-nums}
 .g21 #callDialog .call-privacy{line-height:1.5}
 .g21 #callDialog #endCall,.g21 #callDialog #declineCall{background:#a73236;color:white}
+
+/* 2.1.1 — one viewport frame across every signed-in screen. */
+.g21{
+ --gEdge:clamp(12px,1.45vw,24px);
+ --gRailWidth:clamp(192px,15vw,226px);
+ --gGap:18px;
+ --gHeader:76px;
+ --gContext:clamp(250px,21vw,330px);
+}
+.g21 .top,
+.g21 .one-layout,
+.g21 .shell,
+.g21 .shell.profile-shell,
+.g21.ui-chat .layout{
+ width:calc(100% - 2 * var(--gEdge));
+ max-width:none;
+ margin-inline:auto;
+}
+.g21 .top{margin-block:0;height:var(--gHeader);min-height:var(--gHeader);padding-inline:8px}
+.g21 .one-layout,
+.g21 .shell,
+.g21 .shell.profile-shell,
+.g21 .shell:not(.profile-shell),
+.g21 .shell:not(:has(.sideinfo)),
+.g21 .one-layout:not(:has(#context>*)){
+ display:grid;
+ grid-template-columns:var(--gRailWidth) minmax(0,1fr);
+ gap:var(--gGap);
+ margin-block:0 18px;
+ justify-content:stretch;
+ align-items:start;
+}
+.g21 .shell:has(>.sideinfo:not(:empty)),
+.g21[data-context="yes"] .one-layout{
+ grid-template-columns:var(--gRailWidth) minmax(0,1fr) var(--gContext);
+}
+.g21 .one-layout main,
+.g21 .one-layout:not(:has(#context>*)) main,
+.g21 .shell>.main{
+ width:100%;
+ max-width:none;
+ min-width:0;
+ justify-self:stretch;
+}
+.g21 .one-layout main,
+.g21 .shell>.main{min-height:calc(100dvh - var(--gHeader) - 18px)}
+.g21 .one-layout main{max-height:calc(100dvh - var(--gHeader) - 18px);container-type:inline-size}
+.g21 .shell>.sideinfo,
+.g21 #context{
+ width:100%;
+ max-width:none;
+ min-width:0;
+ grid-column:3;
+ max-height:calc(100dvh - var(--gHeader) - 18px);
+}
+.g21[data-context="yes"] #context{display:grid}
+.g21[data-context="no"] #context{display:none}
+.g21 .gRail{height:calc(100dvh - var(--gHeader) - 18px)}
+.g21.ui-chat .layout{
+ margin-block:0 18px;
+ grid-template-columns:calc(var(--gRailWidth) + var(--gGap)) clamp(276px,23vw,355px) minmax(0,1fr);
+ gap:0;
+ align-items:stretch;
+}
+.g21.ui-chat .gRail{margin-right:var(--gGap)}
+.g21 .gInitialRail{min-width:0}
+.g21 .gRailPlaceholder{height:32px;flex:none;margin:4px 14px;background:var(--soft);border-radius:10px;opacity:.65}
+.g21 .gInitialRail [data-g-menu]:disabled{opacity:.65;cursor:default}
+.g21 .gContextLoading{min-height:108px;align-content:center}
+.g21 .gGrid button.two-sub{overflow-wrap:normal;word-break:normal;white-space:normal}
+.g21 .gGrid .gIcon{flex:0 0 36px}
+.g21 .gTabs{gap:clamp(10px,1.15vw,20px)}
+.g21 .gTabs a{white-space:nowrap}
+#hubContent .card.two-intro{min-height:210px}
+.g21 .two-intro .one-note{max-width:min(44ch,62%)}
+.g21 .gGrid.one-line{grid-template-columns:repeat(3,minmax(0,1fr))}
+@container (max-width:520px){
+ .g21 .gGrid button.two-sub{flex-direction:column;justify-content:center;gap:4px;min-height:84px;font-size:13px;padding:6px 3px}
+ .g21 .gGrid .gIcon{flex:0 0 36px}
+ .g21 .two-intro .one-note{max-width:85%}
+}
+@container (max-width:315px){.g21 .gGrid.one-line{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Only the destination indicator is shown while a different HTML page loads. */
+.g21.gLeaving .one-layout>main,
+.g21.gLeaving .shell>.main,
+.g21.gLeaving .shell>.sideinfo,
+.g21.gLeaving #context,
+.g21.gLeaving .layout>.side,
+.g21.gLeaving .layout>.main{visibility:hidden;pointer-events:none}
+.g21 .gRouteOverlay{
+ position:fixed;
+ inset:var(--gHeader) var(--gEdge) 18px calc(var(--gEdge) + var(--gRailWidth) + var(--gGap));
+ display:grid;place-content:center;justify-items:center;gap:14px;
+ background:var(--panel);color:var(--muted);border-radius:25px;z-index:4;
+ font-size:15px;
+}
+.g21 .gRouteOverlay[hidden]{display:none}
+.g21 .gRouteOverlay .gRouteProgress{height:3px;width:80px;border-radius:3px;background:var(--soft);overflow:hidden}
+.g21 .gRouteOverlay .gRouteProgress:after{content:'';display:block;width:30%;height:100%;border-radius:inherit;background:var(--shade);animation:gRouteSlide 1s ease-in-out infinite alternate}
+@keyframes gRouteSlide{to{transform:translateX(230%)}}
+@media(prefers-reduced-motion:reduce){.g21 .gRouteOverlay .gRouteProgress:after{animation:none}}
+
+@media(max-width:1150px){
+ .g21 .one-layout,
+ .g21 .shell,
+ .g21 .shell.profile-shell,
+ .g21 .shell:not(.profile-shell),
+ .g21 .shell:has(>.sideinfo:not(:empty)),
+ .g21[data-context="yes"] .one-layout{grid-template-columns:var(--gRailWidth) minmax(0,1fr)}
+ .g21 #context,.g21 .shell>.sideinfo{grid-column:2;max-height:none}
+ .g21 .one-layout main{max-height:none}
+}
+@media(max-width:960px){
+ .g21 .one-layout,
+ .g21 .shell,
+ .g21 .shell.profile-shell,
+ .g21 .shell:not(.profile-shell),
+ .g21 .shell:not(:has(.sideinfo)),
+ .g21 .shell:has(>.sideinfo:not(:empty)),
+ .g21 .one-layout:not(:has(#context>*)),
+ .g21[data-context="yes"] .one-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+ .g21 .one-layout main,.g21 .shell>.main{min-height:0}
+ .g21 #context,.g21 .shell>.sideinfo{grid-column:1}
+ .g21.ui-chat .layout{grid-template-columns:300px minmax(0,1fr)}
+ .g21 .gRouteOverlay{left:var(--gEdge)}
+}
+@media(max-width:780px){
+ .g21{--gHeader:60px;--gEdge:12px}
+ .g21.ui-chat .layout{grid-template-columns:minmax(0,1fr);width:100%;margin:0}
+ #hubContent .card.two-intro{min-height:0}
+ .g21 .gGrid .gIcon{flex:0 0 36px}
+}
+@media(max-height:490px) and (min-width:781px){.g21{--gHeader:48px}}
+
+/* Reserve identical viewport space on every page, even if its document scrolls. */
+html:has(body.g21){scrollbar-gutter:stable}
+@media(min-width:1151px){
+ .g21[data-context="yes"] .one-layout:not(:has(#context>*)){grid-template-columns:var(--gRailWidth) minmax(0,1fr) var(--gContext)}
+}
+@media(max-width:780px){
+ .g21.ui-chat .layout{width:calc(100% - 2 * var(--gEdge));margin-inline:auto}
+}

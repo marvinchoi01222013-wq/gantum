@@ -1,4 +1,4 @@
-const version='gantum-one-shell-spark-21';
+const version='gantum-one-shell-spark-211';
 const staticPaths=['offline.html','gantum-dm.woff2','favicon.png','gantum-192.png','gantum-512.png','one.css','inside.css','one-boot.js','two.css','design21.css','public21.css'];
 const path=x=>new URL(x,self.registration.scope).href;
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(version);await c.add(path('offline.html'));await Promise.allSettled(staticPaths.slice(1).map(x=>c.add(path(x))));await self.skipWaiting()})()));

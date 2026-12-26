@@ -3,10 +3,10 @@ import {doc,collection,query,where,onSnapshot} from 'https://www.gstatic.com/fir
 import {watchActivity} from './spark-alerts.js';
 import {api,el,action,defaults,quiet,say,showDialog} from './one.js';
 const header=document.querySelector('.top .account');
-const bell=el('a','one-icon'),menu=el('button','one-icon'),counter=el('span','one-count');
+const bell=header?.querySelector('[data-g-bell]')||el('a','one-icon'),menu=header?.querySelector('[data-g-header-menu]')||el('button','one-icon'),counter=bell.querySelector('.one-count')||el('span','one-count');
 bell.href="hub.html#alerts";bell.setAttribute("aria-label","Notifications");
 bell.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7m5 10q2 3 4 0"/></svg>';
-counter.hidden=true;bell.append(counter);menu.setAttribute("aria-label","Gantum menu");menu.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';header?.prepend(bell,menu);
+counter.hidden=true;bell.append(counter);menu.setAttribute("aria-label","Gantum menu");menu.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';if(header&&!bell.isConnected)header.prepend(bell,menu);
 let stops=[];
 onAuthStateChanged(auth,async user=>{
  for(const stop of stops)stop();stops=[];counter.hidden=true;if(!user){
@@ -44,8 +44,8 @@ export function roomArt(name){
  a.setAttribute('aria-hidden','true');return a
 }
 function buildRail(user){
- const rail=el('nav','gRail'),key='gt21.'+user.uid
- rail.setAttribute('aria-label','Gantum')
+ const rail=document.querySelector('.gInitialRail')||el('nav','gRail'),key='gt21.'+user.uid
+ rail.classList.remove('gInitialRail');rail.setAttribute('aria-label','Gantum')
  let rooms=[],pins=['Sync','Someday','Replay']
  try{let p=JSON.parse(localStorage.getItem(key));if(Array.isArray(p))pins=[...new Set(p.filter(name=>options.some(o=>o[0]===name)))]}catch{}
  function fill(parent,full=false){
@@ -55,7 +55,7 @@ function buildRail(user){
    a.href=href;a.title=title
    if(img==='hash'){a.classList.add('gRoomLink');a.append(roomArt(title))}else a.append(glyph(img))
    a.append(el('span','',title))
-   if(url.pathname===location.pathname&&(url.hash===location.hash||(url.hash.startsWith('#rooms/')&&location.hash.startsWith(url.hash+'/'))||(!location.hash&&title==='Pulse')))a.setAttribute('aria-current','page')
+   if(url.pathname===location.pathname&&(url.hash===location.hash.split('?')[0]||(url.hash.startsWith('#rooms/')&&location.hash.split('?')[0].startsWith(url.hash+'/'))||(!location.hash&&title==='Pulse')))a.setAttribute('aria-current','page')
    a.onclick=()=>parent.closest('dialog')?.close()
    parent.append(a)
   }
@@ -85,15 +85,15 @@ function buildRail(user){
   body.append(action('Save shortcuts',()=>{pins=[...rows.querySelectorAll("input:checked")].map(b=>b.value);fill(rail);dialog.close();document.querySelector('dialog.gMenu')?.close();try{localStorage.setItem(key,JSON.stringify(pins))}catch{say('Saved for this page only.')}}))
  }
  function open(){const {dialog,body}=showDialog('Menu');dialog.classList.add('gMenu');fill(body,true)}
- menu.onclick=open
+ menu.disabled=false;menu.onclick=open
  document.querySelectorAll('label[for=postFile]').forEach(l=>l.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();document.getElementById('postFile')?.click()}}))
  const host=document.querySelector('.one-layout,.layout,.shell')
- if(host){document.body.classList.add('g21');host.prepend(rail)}
+ if(host){document.body.classList.add('g21');if(!rail.isConnected)host.prepend(rail)}
  const render=()=>fill(rail)
  render();window.addEventListener('hashchange',render)
  stops.push(()=>{rail.remove();window.removeEventListener('hashchange',render)},onSnapshot(query(collection(db,'oneSpaces'),where('participants','array-contains',user.uid)),{includeMetadataChanges:true},s=>{
  if(s.metadata.fromCache)return
- rooms=s.docs.map(d=>({name:d.data().name,id:d.id})).sort((a,b)=>a.name.localeCompare(b.name));render()
+ const next=s.docs.map(d=>({name:d.data().name,id:d.id})).sort((a,b)=>a.name.localeCompare(b.name));if(JSON.stringify(next)!==JSON.stringify(rooms)){rooms=next;render()}
  },()=>{rooms=[];render()}))
 }
 
