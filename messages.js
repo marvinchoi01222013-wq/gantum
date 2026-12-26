@@ -69,7 +69,7 @@ function threadButtons(){
 threadButtons();
 let linkRoom=new URLSearchParams(location.search).get('room'),linkMessage=new URLSearchParams(location.search).get('message');
 function visitRoom(){
- if(!linkRoom||!conversations.has(linkRoom)||!me)return;
+ if(!linkRoom||!me)return;
  const saved=archived;archived=!!threads.get(linkRoom)?.archived;const row=conversationRows().find(r=>r.id===linkRoom);
  if(!row){archived=saved;return}
  linkRoom='';threadButtons();history.replaceState({},'',location.pathname);openConversation(row)
@@ -138,8 +138,8 @@ $('chatTools').onclick=()=>{
  for(const [k,a,b] of [['pinned','Pin','Unpin'],['muted','Mute','Unmute'],['archived','Archive','Unarchive']])row.append(action(cfg[k]?b:a,async()=>{
  await setDoc(threadRef(id),{[k]:!cfg[k]},{merge:true});dialog.close();if(k==='archived'&&active?.id===id)resetConversation()
  }));
- const input=element('input'),list=element('div','one-stack'),lab=element('label','one-field','Find in loaded messages');
- input.type='search';input.placeholder='Search text or attachment names';lab.append(input);let media=false;
+ const input=element('input'),list=element('div','one-stack'),searchLabel=element('label','one-field','Find in loaded messages');
+ input.type='search';input.placeholder='Search text or attachment names';searchLabel.append(input);let media=false;
  const draw=()=>{list.replaceChildren();const q=input.value.trim().toLowerCase();
  for(const m of [...renderedMessages.values()].reverse()){
  if(media&&!m.photo&&!m.fileId&&!m.attachmentUrl)continue;
@@ -148,7 +148,7 @@ $('chatTools').onclick=()=>{
  }
  if(!list.childNodes.length)list.append(element('p','one-note','Nothing matches here.'))
  };
- input.oninput=draw;body.append(row,lab,action('Show media & files',b=>{media=!media;b.textContent=media?'Show all messages':'Show media & files';draw()}));
+ input.oninput=draw;body.append(row,searchLabel,action('Show media & files',b=>{media=!media;b.textContent=media?'Show all messages':'Show media & files';draw()}));
  if(more)body.append(action('Load 40 earlier messages',()=>{dialog.close();active?.loadOlder?.()}));body.append(list);draw()
 };
 async function saveOne(t){
@@ -171,17 +171,15 @@ function renderContacts(){
  if(!me)return;const root=$("contactList");root.replaceChildren();const keyword=$("search").value.trim().toLowerCase().replace(/^@/,"");const rows=conversationRows().filter(r=>(r.title+" "+r.subtitle).toLowerCase().includes(keyword));
  for(const [type,label] of [["direct","Direct messages"],["group","Groups"]]){
   const matches=rows.filter(r=>r.type===type);root.append(element("div","sectionlabel",label));
-  const showLive=!archived&&type==="group"&&(!keyword||"ai lab live gantum discussion room".includes(keyword));
-  if(showLive){
-    const item=element("button","contact"),info=element("div","cinfo");
-    item.type="button";item.setAttribute("aria-label","AI Lab Live — invited members and AI");
-    info.append(element("div","cname","AI Lab Live"),element("div","cemail","Invited members · AI reviewers"));
-    item.append(avatarFor("AI Lab Live",true),info);item.onclick=()=>{location.href="lab.html"};root.append(item);
-  }
-  const showLab=!archived&&type==="group"&&myProfile?.username?.toLowerCase()==="creatorofgantum"&&(!keyword||("private ai lab product review group".includes(keyword)));
-  if(showLab){const item=element("button","contact");item.type="button";item.setAttribute("aria-label","AI Lab — private AI review group");const info=element("div","cinfo");info.append(element("div","cname","AI Lab"),element("div","cemail","Private · local AI"));item.append(avatarFor("AI Lab",true),info);item.onclick=()=>{location.href="credits.html#aiLab"};root.append(item)}
-  if(!matches.length){if(!showLab&&!showLive)root.append(element("div","emptylist",keyword?"No matching conversations.":type==="group"?"No groups yet. Create one with the group button.":"No contacts yet. Add someone to start chatting."));continue}
-  for(const row of matches){const item=element("button","contact"+(active?.id===row.id?" active":""));item.type="button";item.setAttribute("aria-label",row.title+", "+row.subtitle);if(active?.id===row.id)item.setAttribute("aria-current","true");const info=element("div","cinfo");info.append(element("div","cname",row.title),element("div","cemail",row.subtitle));const av=avatarFor(row.title,type==="group");if(type==="direct")paintAvatar(av,memberProfile(row.uid));const state={...threads.get(row.id)};if(row.lastSender&&row.lastSender!==me.uid&&(row.lastMessageAt?.toMillis?.()||0)>(state.seen?.toMillis?.()||0))state.unread=1;if(state.pinned||state.muted)info.lastChild.textContent+=(state.pinned?" · Pinned":"")+(state.muted?" · Muted":"");item.append(av,info);if(state.unread>0){item.append(element("span","one-unread",state.unread>99?"99+":state.unread));item.setAttribute("aria-label",row.title+", "+state.unread+" unread")}item.onclick=()=>openConversation(row);root.append(item)}
+  if(!matches.length){root.append(element("div","emptylist",keyword?"No matching conversations.":type==="group"?"No groups yet. Create one with the group button.":"No contacts yet. Add someone to start chatting."));continue}
+  for(const row of matches){const item=element("button","contact"+(active?.id===row.id?" active":""));item.type="button";item.setAttribute("aria-label",row.title+", "+row.subtitle);if(active?.id===row.id)item.setAttribute("aria-current","true");const info=element("div","cinfo");info.append(element("div","cname",row.title),element("div","cemail",row.subtitle));const av=avatarFor(row.title,type==="group");if(type==="direct")paintAvatar(av,memberProfile(row.uid));const state={...threads.get(row.id)};if(row.lastSender&&row.lastSender!==me.uid&&(row.lastMessageAt?.toMillis?.()||0)>(state.seen?.toMillis?.()||0))state.unread=1;if(state.pinned||state.muted)info.lastChild.textContent+=(state.pinned?" · Pinned":"")+(state.muted?" · Muted":"");item.append(av,info);
+   const recent=row.lastMessageAt?.toDate?.()
+   if(recent){
+    const sameDay=recent.toDateString()===new Date().toDateString()
+    const stamp=element('time','gRecent',recent.toLocaleString(undefined,sameDay?{hour:'numeric',minute:'2-digit'}:{month:'short',day:'numeric'}))
+    stamp.dateTime=recent.toISOString();stamp.title=recent.toLocaleString();info.prepend(stamp)
+   }
+   if(state.unread>0){item.append(element("span","one-unread",state.unread>99?"99+":state.unread));item.setAttribute("aria-label",row.title+", "+state.unread+" unread")}item.onclick=()=>openConversation(row);root.append(item)}
  }
 }
 $("search").oninput=renderContacts;
@@ -310,7 +308,7 @@ function startListeners(user){watchOne(user.uid);
  stopBlocks=watchBlocks(user.uid,ids=>{blocked=ids;calls.handleBlocks(ids);if(active?.type==="direct"&&ids.has(active.uid))resetConversation();renderContacts();if($("groupModal").open)renderGroupPicker()},err=>toast(usefulError(err)));
  stopOwn=watchOwn(user.uid,p=>{myProfile=p;paintAvatar($("myAvatar"),p);$("accountEmail").textContent=nameOf(p);renderContacts()});
 
- stopContacts=onSnapshot(collection(db,"users",user.uid,"contacts"),snap=>{contacts=snap.docs.map(d=>({uid:d.id,...d.data()}));renderContacts();if(active)renderHeader();if($("groupModal").open)renderGroupPicker()},err=>{console.error(err);$("contactList").replaceChildren(element("div","emptylist","Contacts could not load. "+usefulError(err)))});
+ stopContacts=onSnapshot(collection(db,"users",user.uid,"contacts"),snap=>{contacts=snap.docs.map(d=>({uid:d.id,...d.data()}));visitRoom();renderContacts();if(active)renderHeader();if($("groupModal").open)renderGroupPicker()},err=>{console.error(err);$("contactList").replaceChildren(element("div","emptylist","Contacts could not load. "+usefulError(err)))});
  stopConversations=onSnapshot(query(collection(db,"conversations"),where("participants","array-contains",user.uid)),snap=>{
   conversations=new Map(snap.docs.map(d=>[d.id,{...d.data(),id:d.id}]));visitRoom();
   if(active?.type==="group"){const updated=conversations.get(active.id);if(updated){active={...active,...updated};renderHeader()}else if(active.ready&&!snap.metadata.fromCache){resetConversation();toast("You are no longer a member of this group.")}}

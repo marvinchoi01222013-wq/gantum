@@ -11,7 +11,10 @@ export function privateView(parent,id,name='File'){
 }
 export function photoView(parent,data,name='Shared photo'){
  if(typeof data!=='string'||data.length>160000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(data))return;
- const img=el('img','one-asset');img.src=data;img.alt=name;img.loading='lazy';img.decoding='async';parent.append(img);
+ const img=el('img','one-asset');img.src=data;img.alt=name;img.loading='lazy';img.decoding='async';img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','Enlarge '+name)
+ img.onclick=()=>{const {dialog,body}=showDialog(name);dialog.classList.add('gViewer');const full=el('img');full.src=data;full.alt=name;body.append(full)}
+ img.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();img.click()}}
+ parent.append(img);
 }
 export function stamp(batch,k,id){batch.set(doc(db,'users',auth.currentUser.uid,'pace',k),{at:serverTimestamp(),id})}
 export async function createPaced(c,data,k,r=doc(c)){const batch=writeBatch(db);stamp(batch,k,r.id);batch.set(r,data);await batch.commit();return r}

@@ -1,0 +1,43 @@
+body{font-kerning:normal;-webkit-font-smoothing:antialiased}
+:where(a,button,input,select,textarea):focus-visible{outline:3px solid #28835f;outline-offset:4px}
+:where(a,button){border-radius:12px;text-underline-offset:4px;transition:background-color .16s,transform .16s}
+:where(button,.go2):active{transform:scale(.985)}
+#main .pair h1{font-size:clamp(52px,6vw,86px);letter-spacing:-.055em;line-height:1.025}
+#main .scene{border-radius:36px;overflow:hidden;background:#153e30;box-shadow:0 18px 50px #0d322312}
+#main .scene img{object-fit:cover;filter:saturate(.92) contrast(1.03)}
+#main .sampleMark{border-radius:18px;backdrop-filter:blur(16px);line-height:1.45}
+#main .pitch2>p:not(.eyeline),#main .example-copy>p{line-height:1.57;max-width:40ch;letter-spacing:-.012em}
+#main .go2{padding:14px 24px;font-weight:660}
+#main .how2{padding:8px 12px}
+#main .how2:hover{background:#e3f2e9}
+#main .try2{padding-block:clamp(44px,7vw,96px)}
+#main .example2{border-radius:26px;box-shadow:0 7px 30px #16372508}
+#main .closing2 h2,.lead h1,.copy h2{letter-spacing:-.042em;line-height:1.12;text-wrap:balance}
+.copy p,.copy li,.lead p,details p{line-height:1.68;max-width:66ch;text-wrap:pretty}
+.copy section{scroll-margin-top:36px}
+.asideNav a{border-radius:12px;padding:7px 10px}
+.asideNav a:hover{background:#e6f4eb;color:#104833}
+.ui-auth .auth-shell{border-radius:30px;box-shadow:0 16px 70px #163d2910;overflow:hidden}
+.ui-auth .auth-shell h1{letter-spacing:-.048em;line-height:1.1}
+.ui-auth .card input,.ui-auth .card button{min-height:48px;border-radius:15px;font-size:16px}
+.ui-auth .notice{line-height:1.55}
+.ui-auth .landscape{background-position:62% center}
+@media(max-width:760px){#main .pair h1{font-size:clamp(40px,12vw,64px)}#main .scene{border-radius:25px}#main .actions2{gap:10px}#main .how2{padding-inline:5px}#main .pitch2>p:not(.eyeline){font-size:17px}.ui-auth .auth-shell{border-radius:20px}.asideNav a{min-height:42px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.ui-auth .card .logo{margin-bottom:22px}
+.ui-auth .card #google{display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid #a9bcb2;font-weight:600}
+.ui-auth .card .divider{font-size:13px;letter-spacing:0;margin:17px 0;text-transform:none}
+.ui-auth .card label{display:block;margin-bottom:6px}
+.ui-auth .card input:focus{border-color:#287d58;box-shadow:0 0 0 3px #36976923}
+.ui-auth .card .pwBox{position:relative}
+.ui-auth .card .pwBox input{padding-right:74px}
+.ui-auth .card .pwBox button{position:absolute;top:0;right:4px;width:62px;padding:0;border:0;background:transparent;color:var(--ink);font-size:14px;font-weight:600;cursor:pointer}
+.ui-auth .card .statusSlot{min-height:39px;padding-top:6px}
+.ui-auth .card .notice{margin:0;padding:6px 10px;font-size:13px}
+.ui-auth .card #recover{background:transparent;border:none;color:var(--ink);font-size:14px;min-height:38px;padding:6px 0;text-decoration:underline;text-underline-offset:4px}
+.ui-auth .card .switch{line-height:1.6;margin:9px 0}
+.ui-auth .card .switch a{font-weight:650}
+.ui-auth .card .switch:last-child{font-size:13px}
+.ui-auth .card .switch:last-child a{color:var(--muted);font-weight:500}
+:root:not([data-theme=dark]) .ui-auth .card input{background:#fff}
+::selection{background:#b7e7d2;color:#09291e}

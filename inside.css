@@ -7,14 +7,14 @@ body{font-family:DM,system-ui,sans-serif;min-height:100vh;min-height:100dvh;back
 :root.ui-solid{--glass:#fff;--frost:none}
 @media(prefers-reduced-transparency:reduce){:root{--glass:#fff;--frost:none}}
 [hidden]{display:none!important}
-.top,.ui-lab header,.nav,.card,.box,.chathead,.composer-shell,.side,.tabs,.member,.auth-shell,#look-panel{background:var(--glass);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);border-color:var(--line)}
+.top,.nav,.card,.box,.chathead,.composer-shell,.side,.tabs,.member,.auth-shell,#look-panel{background:var(--glass);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);border-color:var(--line)}
 .top{height:76px;padding-inline:max(3vw,calc((100vw - 1280px)/2));position:relative;z-index:2}
-.brand,.ui-auth .logo,.ui-lab .brand{font-size:28px;letter-spacing:-.066em;font-weight:790;color:var(--ink);line-height:1.15}
+.brand,.ui-auth .logo{font-size:28px;letter-spacing:-.066em;font-weight:790;color:var(--ink);line-height:1.15}
 .mark{background:url(favicon.png) center/cover;color:transparent;border-radius:50%;width:34px;height:34px;vertical-align:middle}
 .account{gap:14px;font-size:14px}
 .account-name,.account .email{font-weight:560;color:var(--ink)}
 .avatar.small{width:38px;height:38px;box-shadow:0 0 0 2px white,0 0 0 3px var(--line)}
-.btn,.primary,.smallbtn,.ui-auth .submit,.ui-auth .social,.ui-lab button,.ui-lab .btn{border-radius:100px;font-weight:650;min-height:41px;padding:10px 18px;font-size:14px;max-width:100%;white-space:normal;transition:background-color .16s}
+.btn,.primary,.smallbtn,.ui-auth .submit,.ui-auth .social{border-radius:100px;font-weight:650;min-height:41px;padding:10px 18px;font-size:14px;max-width:100%;white-space:normal;transition:background-color .16s}
 .btn.small,.member-actions .btn,.profile-buttons .btn,#logout{font-size:13px;min-height:36px;padding:8px 14px}
 #logout{border:1px solid #d5e3da;background:transparent;color:var(--ink);border-radius:44px}
 #logout:hover,#display-settings:hover,.iconbtn:hover{background:var(--soft)}
@@ -36,8 +36,8 @@ body :is(input,textarea)::placeholder{color:#61776b}
 .nav,.card,.member,.box,.layout,.auth-shell{box-shadow:var(--lift);border-radius:23px}
 .card,.box{padding:var(--pad);margin-bottom:var(--space);min-width:0}
 .pagehead{margin:3px 0 22px;flex-wrap:wrap}
-.pagehead h1,.profile-identity h1,.ui-lab .heading h1{font-weight:670;font-size:clamp(30px,3.1vw,44px);line-height:1.13;letter-spacing:-.06em}
-.sub,.card p,.field label,.note,.toggle,.toggle strong,.profile-photo p,.profile-status,.file-label,.credits-notice,.ui-lab .small,.ui-lab .status,.feedback,.emptylist{font-size:var(--small);line-height:1.57}
+.pagehead h1,.profile-identity h1{font-weight:670;font-size:clamp(30px,3.1vw,44px);line-height:1.13;letter-spacing:-.06em}
+.sub,.card p,.field label,.note,.toggle,.toggle strong,.profile-photo p,.profile-status,.file-label,.credits-notice,.feedback,.emptylist{font-size:var(--small);line-height:1.57}
 .card h2,.box h2{font-size:20px;letter-spacing:-.04em;font-weight:670}
 .card h3{font-size:16px;letter-spacing:-.025em}
 .nav{padding:10px;top:24px}
@@ -48,7 +48,7 @@ body :is(input,textarea)::placeholder{color:#61776b}
 .tabs{padding:5px;border-radius:19px;border:1px solid var(--line);margin-bottom:var(--space)}
 .tabs button{font-size:14px;color:var(--muted);padding:10px;border-radius:14px}
 .tabs button.active{background:#def1e3;box-shadow:none;color:var(--deep)}
-.posttext,.postname,.member-name,.ui-lab .post p,.ui-lab #result{font-size:var(--read);line-height:1.58}
+.posttext,.postname,.member-name{font-size:var(--read);line-height:1.58}
 .posttime,.stat span,.member-handle,.cemail,.chathead .status,.sender-name{font-size:13px}
 .postmedia,.toggle{border-radius:16px}
 textarea,input:not([type=checkbox]):not([type=file]),select{border-radius:14px;font-size:var(--read);background-color:#fafcf9}
@@ -102,7 +102,7 @@ textarea,input:not([type=checkbox]):not([type=file]),select{border-radius:14px;f
 @media(max-width:760px){
  :root{--pad:16px;--space:14px}
  .top{height:62px;padding:0 13px}.account{gap:8px}.account .email,.account-name{display:none}
- .brand,.ui-lab .brand{font-size:23px;gap:6px}.mark{width:29px;height:29px}
+ .brand{font-size:23px;gap:6px}.mark{width:29px;height:29px}
  .avatar.small{width:31px;height:31px}
  #logout{padding:7px 11px;font-size:12px}
  .ui-chat .layout{margin:0;width:100%;border:0;border-radius:0}
@@ -115,7 +115,7 @@ textarea,input:not([type=checkbox]):not([type=file]),select{border-radius:14px;f
  .ui-auth .landscape{height:clamp(70px,15vh,125px);background-image:url(sunrise-680.webp);border-radius:0}
  .ui-auth .card{padding:24px}.ui-auth .logo{margin-bottom:22px}
  .ui-auth{padding:16px 12px}
- .ui-lab .bar{flex-wrap:wrap}
+ 
 }
 @media(max-width:680px){
  .shell{width:calc(100% - 24px);margin:14px auto}
@@ -126,12 +126,12 @@ textarea,input:not([type=checkbox]):not([type=file]),select{border-radius:14px;f
  .tabs{gap:2px}.tabs button{font-size:12px;padding:9px 5px;min-width:0}
  .sidehead{padding:16px}
  .card,.box{border-radius:19px}
- .ui-lab nav{gap:9px;flex-wrap:wrap}
- .ui-lab .heading{flex-wrap:wrap}
- .ui-lab .composeBar{flex-wrap:wrap}
- .ui-lab .composeBar select{max-width:100%}
+ 
+ 
+ 
+ 
 }
-@media(max-width:380px){.account{gap:5px}.top{padding:0 9px}.ui-chat .chathead .avatar{display:none}.tabs button{font-size:11px}.ui-auth .card{padding:18px}.ui-lab nav{gap:6px}}
+@media(max-width:380px){.account{gap:5px}.top{padding:0 9px}.ui-chat .chathead .avatar{display:none}.tabs button{font-size:11px}.ui-auth .card{padding:18px}}
 @media(max-height:490px){.ui-chat .top{height:45px}.ui-chat .layout{margin-block:0}.ui-chat .chathead{padding-block:3px}.ui-chat .composer-shell{padding-block:4px}.appnav a{flex-direction:row}.appnav svg{display:none}.sidehead{padding-block:4px}}
 /* Keep long feeds inexpensive to scroll. */
 #posts .card,.member-grid .member{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}

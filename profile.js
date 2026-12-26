@@ -7,7 +7,14 @@ for(const el of document.querySelectorAll("[data-icon]"))el.innerHTML='<svg aria
 let user=null,profile=null,picture="",ready=false,loadingPhoto=false,saving=false,stopBlocks=null,blockGeneration=0;
 function feedback(text,error=false){$("profileFeedback").textContent=text;$("profileFeedback").className="feedback"+(error?" error":" success")}
 function saveEnabled(){$("saveProfile").disabled=!ready||loadingPhoto||saving}
-function preview(){avatar($("previewAvatar"),{displayName:$("displayName").value||label(profile),avatar:picture})}
+function preview(){
+ const summary=$('gIdentity')
+ if(summary){
+ const title=document.createElement('h2'),handle=document.createElement('span'),bio=document.createElement('p')
+ title.textContent=$("displayName").value||label(profile);handle.textContent=$("username").value;bio.textContent=$("statusMessage").value
+ summary.replaceChildren(title,handle,bio)
+ }
+ avatar($("previewAvatar"),{displayName:$("displayName").value||label(profile),avatar:picture})}
 function fill(p,privateData){profile=p;picture=p.avatar||"";$("displayName").value=p.displayName||"";$("username").value="@"+p.username;$("statusMessage").value=p.statusMessage||"";$("availability").value=p.availability||"hidden";$("discoverable").checked=!!p.discoverable;$("ageRange").value=privateData.ageRange||"";$("gender").value=privateData.gender||"";avatar($("myAvatar"),p);$("accountName").textContent=label(p);preview()}
 $("displayName").oninput=preview;
 $("avatarFile").onchange=async()=>{const file=$("avatarFile").files[0];if(!file||!ready)return;loadingPhoto=true;saveEnabled();try{picture=await makeAvatar(file);preview();feedback("Picture ready. Save changes to update your profile.")}catch(e){feedback(e.message||"Could not read the image.",true)}finally{$("avatarFile").value="";loadingPhoto=false;saveEnabled()}};
@@ -16,3 +23,5 @@ $("profileForm").onsubmit=async e=>{e.preventDefault();if(!ready||saving||loadin
 async function renderBlocks(ids){const generation=++blockGeneration,root=$("blockedList");root.replaceChildren();if(!ids.size){root.textContent="You have no blocked contacts.";return}for(const uid of ids){const p=await readProfile(uid).catch(()=>null);if(generation!==blockGeneration)return;const row=E("div","blocked-row"),av=E("div","avatar small"),info=E("div","member-info"),b=E("button","btn secondary small","Unblock");avatar(av,p||{});info.append(E("div","member-name",label(p)),E("div","member-handle",p?.username?"@"+p.username:"Blocked account"));b.type="button";b.onclick=async()=>{b.disabled=true;try{await unblockMember(user.uid,uid)}catch(e){feedback(connectionError(e),true);b.disabled=false}};row.append(av,info,b);root.append(row)}}
 $("logout").onclick=async()=>{try{await signOut(auth);location.replace("signin.html")}catch(e){feedback(connectionError(e),true)}};
 await auth.authStateReady();onAuthStateChanged(auth,async u=>{if(!u){stopBlocks?.();location.replace("signin.html");return}if(user?.uid===u.uid)return;user=u;$("logout").disabled=false;try{const p=await ensureProfile(u),s=await getDoc(doc(db,"users",u.uid));fill(p,s.data()||{});$("viewMyProfile").href=memberLink(u.uid);followCounts(u.uid).then(c=>{$("myFollowers").textContent=c.followers;$("myFollowing").textContent=c.following}).catch(console.warn);ready=true;saveEnabled();stopBlocks=watchBlocks(u.uid,renderBlocks,e=>feedback(connectionError(e),true))}catch(e){feedback(connectionError(e),true)}});
+
+$("statusMessage").addEventListener("input",preview);
