@@ -6,7 +6,7 @@
  };
  apply();matchMedia("(prefers-color-scheme:dark)").addEventListener("change",apply);
  window.addEventListener("storage",apply);window.addEventListener("themechange",apply);
- if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("./gantum-sw.js?v=301",{scope:"./"}).catch(()=>{});
+ if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("./gantum-sw.js?v=310",{scope:"./"}).catch(()=>{});
  window.addEventListener('beforeinstallprompt',e=>{if(location.pathname.endsWith('/hub.html')){e.preventDefault();window.gantumInstall=e}});
  document.addEventListener("DOMContentLoaded",()=>{
  const panel=document.getElementById("look-panel");

@@ -2,6 +2,7 @@
 (()=>{
  const byId=id=>document.getElementById(id);
  const menu=byId('toggle'),nav=byId('primary'),small=matchMedia('(max-width: 860px)');
+ if(menu&&nav){
  function navState(open){
    const bar=nav.parentElement,account=menu.parentElement;
    if(small.matches && nav!==bar.lastElementChild)bar.append(nav);
@@ -18,6 +19,7 @@
  });
  document.addEventListener('click',e=>{if(!menu.contains(e.target)&&(!nav.contains(e.target)||e.target.closest('a')))navState(false)});
  document.addEventListener('focusin',e=>{if(!nav.contains(e.target)&&!menu.contains(e.target))navState(false)});
+ }
  const picture=byId('picture');
  if(picture){
   const gallery=picture.parentElement;
@@ -41,6 +43,7 @@
    const raw=words(query.value);
    const terms=raw.filter(t=>!skip.has(t));
    const tokens=(terms.length?terms:raw).map(t=>t.length>3&&!t.endsWith('ss')?t.replace(/s$/,''):t);
+   clear.hidden=!query.value.trim();
    let count=0;
    topics.forEach((el,i)=>{el.hidden=!tokens.every(t=>index[i].some(w=>w.startsWith(t)));if(!el.hidden)count++});
    for(const group of document.querySelectorAll('[data-group]'))group.hidden=!group.querySelector('[data-search]:not([hidden])');
