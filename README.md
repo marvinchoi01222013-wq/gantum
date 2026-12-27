@@ -12,7 +12,13 @@ Gantum is a browser-based platform for making plans with friends. Match mutual a
 - [Rooms](https://marvinchoi01222013-wq.github.io/gantum/spaces.html) — Organize plans using events, polls and shared tasks.
 - [Messages](https://marvinchoi01222013-wq.github.io/gantum/messaging.html) — Keep conversations with friends in one place.
 - [Group planner](https://marvinchoi01222013-wq.github.io/planner.html) — Draft a poll or task list without an account.
-- [Gantum Journal](https://marvinchoi01222013-wq.github.io/gantum/journal/) — Practical group-planning guides.
+- [Gantum Journal](https://marvinchoi01222013-wq.github.io/gantum/journal.html) — Practical group-planning guides.
+
+## Try it without an account
+
+- [Compare group availability](https://marvinchoi01222013-wq.github.io/gantum/when-to-meet.html) from replies you already have.
+- [Copy a group chat invitation](https://marvinchoi01222013-wq.github.io/gantum/group-chat-invites.html) for a game, a movie or a change of plans.
+- [Explore how social media works](https://marvinchoi01222013-wq.github.io/gantum/what-is-social-media.html) with an interactive example.
 
 ## Getting started and safety
 

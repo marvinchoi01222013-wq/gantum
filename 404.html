@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta content="width=device-width,initial-scale=1" name="viewport"><meta content="noindex" name="robots"><title>Page not found | Gantum</title><link href="/favicon.png" rel="icon"><link href="/gantum-root.css?v=11" rel="stylesheet"><link rel="stylesheet" href="/gantum/ultra31.css?v=310"></head>
+<body class="uPublic" id="top"><a class="skip" href="#main">Skip to content</a><header class="uHeader"><div class="uHeaderInner"><a class="uBrand" href="/"><img src="/gantum/gantum-192.png" alt="" width="34" height="34">gantum</a><button class="uMenu" id="uMenu" aria-controls="uNav" aria-expanded="false" type="button" hidden>Menu <span aria-hidden="true">☰</span></button><nav class="uNav" id="uNav" aria-label="Main navigation"><a href="/gantum/pulse.html">How it works</a><a href="/gantum/safety.html">Safety</a><a href="/gantum/updates.html">Updates</a><a href="/gantum/help.html">Help</a><div class="uAccount"><a class="uSign" href="/gantum/signin.html">Sign in</a><a class="uCTA" href="/gantum/signup.html">Get started</a></div></nav></div></header><script>(() => {
+  const root = document.documentElement, menu = document.getElementById('uMenu'), nav = document.getElementById('uNav');
+  if(menu && nav){
+    const small = matchMedia('(max-width: 899px)');
+    const set = open => {
+      menu.hidden = !small.matches;
+      nav.hidden = small.matches && !open;
+      menu.setAttribute('aria-expanded', String(small.matches && open));
+    };
+    set(false); small.addEventListener('change',()=>set(false));
+    menu.addEventListener('click',()=>set(nav.hidden));
+    document.addEventListener('keydown', e=>{if(e.key==='Escape'&&small.matches&&!nav.hidden){set(false);menu.focus()}});
+    document.addEventListener('click',e=>{if(!menu.contains(e.target)&&(!nav.contains(e.target)||e.target.closest('a')))set(false)});
+    document.addEventListener('focusin',e=>{if(small.matches&&!nav.contains(e.target)&&!menu.contains(e.target))set(false)});
+  }
+})();</script><main class="wrap plan" id="main"><h1>Page not found.</h1><p>Looking for the Gantum Journal? Try one of the links below.</p><p><a href="/gantum/journal.html">Browse the Journal →</a> · <a href="/gantum/how-to-plan-a-group-hangout.html">How to plan a group hangout →</a></p><div class="actions"><a class="button" href="/gantum/">Open Gantum</a><a class="secondary" href="/gantum/help.html">Browse help →</a></div></main>
+<footer class="uFooter"><div class="uFooterInner"><a class="uBrand" href="/"><img src="/gantum/gantum-192.png" width="32" height="32" alt="">gantum</a><div class="uFooterGrid"><div><h2>Using Gantum</h2><a href="/gantum/pulse.html">Pulse</a><a href="/gantum/messaging.html">Messages</a><a href="/gantum/spaces.html">Rooms</a><a href="/planner.html">Group planner</a><a href="/gantum/groups.html">Group chats</a></div><div><h2>Resources</h2><a href="/gantum/help.html">Help Center</a><a href="/gantum/faq.html">FAQ</a><a href="/gantum/getting-started.html">Getting started</a><a href="/gantum/updates.html">Updates</a></div><div><h2>Community</h2><a href="/gantum/circle.html">Circle</a><a href="/gantum/discover-guide.html">Discover</a><a href="/gantum/guidelines.html">Guidelines</a></div><div><h2>Gantum</h2><a href="/gantum/about.html">About</a><a href="/gantum/safety.html">Safety</a><a href="/gantum/privacy.html">Privacy</a><a href="/gantum/terms.html">Terms <span class="uDraft">Draft</span></a></div></div><div class="uFooterBase"><span>© 2026 Gantum</span><a href="#top">Back to top ↑</a></div></div></footer></body></html>

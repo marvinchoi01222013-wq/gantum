@@ -1,0 +1,102 @@
+/* Gantum public guides & tools. These rules never load inside the account. */
+.uPublic .gLab [hidden],.uPublic #gAvailability[hidden]{display:none!important}
+.uPublic .gLab,.uPublic .gSteps{font:400 var(--uDocBody)/1.6 DM,system-ui,sans-serif;color:var(--uText);padding-bottom:60px;overflow-wrap:anywhere}
+.uPublic .gLab :is(h2,h3),.uPublic #main .gSteps h2{margin:0 0 12px;color:var(--uHead);font-size:var(--uDocH2);letter-spacing:-.035em;line-height:1.18;text-wrap:balance}
+.uPublic .gLab h3{font-size:21px}
+.uPublic .gLab p,.uPublic .gTrio p{font:inherit;line-height:1.58;color:var(--uText);margin:0 0 16px}
+.uPublic .gLab p:last-child{margin-bottom:0}
+.uPublic .gLab a{color:var(--uGreen);font-weight:650;text-underline-offset:3px;text-decoration:underline}
+.uPublic .gLab a:hover{color:var(--uPressed)}
+.uPublic .gLab figure{margin:0}
+.uPublic .gLab img{display:block;width:100%;height:auto;max-height:260px;object-fit:cover;border-radius:20px}
+.uPublic .gLab figcaption{font-size:14px;color:var(--uSecondary);margin-top:10px}
+.uPublic .gPanel,.uPublic .gTrio>a{min-width:0;border:1px solid var(--uBorder);background:#fff;border-radius:22px;padding:clamp(20px,2.2vw,32px)}
+.uPublic .gTrio,.uPublic .gTemplates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.uPublic #main .gSteps{padding:68px 0 0}
+.uPublic #main .gSteps h2{font-size:var(--uMarketH2);margin-bottom:30px}
+.uPublic #main .gTrio>a{display:flex;flex-direction:column;text-align:left;color:var(--uHead);text-decoration:none}
+.uPublic #main .gTrio>a:hover{background:#f1f8f3;border-color:#78a58a}
+.uPublic .gTrio strong,.uPublic .gTrio b{display:block;color:var(--uHead);line-height:1.25;letter-spacing:-.02em;font-size:21px;margin:0 0 12px}
+.uPublic .gTrio b{color:var(--uGreen);font-size:16px;margin:auto 0 0;padding-top:8px}
+.uPublic .gLab .gLabel,.uPublic .gTrio>a span{display:block;font:700 13px/1.45 DM,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--uGreen);margin-bottom:14px}
+.uPublic .gSplit{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,80px);margin-top:48px;border-top:1px solid var(--uBorder);padding-top:44px}
+.uPublic .gStart{margin:0 0 42px;padding:0;border:none;align-items:center}
+.uPublic .gLab .gNotes{margin:52px 0 0}
+.uPublic .gNotes>p{max-width:76ch}
+.uPublic .gNotes>.gTrio{margin-top:24px;gap:32px}
+.uPublic .gScenes{margin-top:20px}
+.uPublic .gScenes.isLive{display:block;max-width:76ch}
+.uPublic .gScenes blockquote{border-left:3px solid var(--uGreen);margin:16px 0;padding:8px 0 8px 16px;color:var(--uHead);font-size:1.15em}
+.uPublic .gLab :is(button,textarea,input,select),.uPublic #main a.gBtn{font-family:DM,system-ui,sans-serif;font-size:16px;color:var(--uHead);line-height:1.3;box-sizing:border-box;margin:0;min-width:0;box-shadow:none}
+.uPublic .gLab :is(textarea,input,select){width:100%;border:1px solid #91ad9d;background:white;border-radius:11px;padding:10px;min-height:44px}
+.uPublic .gLab input[aria-invalid=true]{border-color:#b02922}
+.uPublic .gLab textarea{resize:vertical;margin-bottom:12px;font-size:17px;line-height:1.55}
+.uPublic .gLab button,.uPublic #main a.gBtn{width:auto;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-weight:650;text-decoration:none;min-height:44px;padding:10px 17px;border-radius:13px;border:1px solid transparent;color:white;background:var(--uGreen)}
+.uPublic .gLab .gBtn.secondary,.uPublic #main a.gBtn.secondary{background:var(--uSoft);color:var(--uPressed)}
+.uPublic .gLab .gBtn.quiet{background:transparent;color:var(--uGreen);border-color:var(--uBorder)}
+.uPublic .gLab .gBtn[aria-pressed=true]{background:var(--uGreen);color:white}
+.uPublic .gLab .gBtn:enabled:hover,.uPublic #main a.gBtn:hover{background:var(--uHover);color:white}
+.uPublic .gLab button:disabled{background:#e3ece5;color:#526558;cursor:default}
+.uPublic .gLab :is(button,input,textarea,select):focus-visible,.uPublic a.gBtn:focus-visible{outline:3px solid #16754f;outline-offset:3px}
+.uPublic .gActions,.uPublic .gToolbar,.uPublic .gControls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.uPublic .gActions.gFilters{margin:0 0 22px}
+.uPublic .lead .gActions{margin-top:22px}
+.uPublic .gToolbar{justify-content:space-between;gap:16px}
+.uPublic .gToolbar p,.uPublic .gLab .gMini{font-size:15px;color:var(--uSecondary);margin:0}
+.uPublic .gLab .gInvite{display:flex;flex-direction:column;scroll-margin-top:100px}
+.uPublic .gLab .gInvite h2{font-size:24px}
+.uPublic .gInvite .gActions{margin-top:auto}
+.uPublic .gInvite .draft{white-space:pre-wrap}
+.uPublic .gLab .gNotice{font-size:15px;font-weight:600;color:var(--uGreen);margin:12px 0 0}
+.uPublic .gLab .gNotice:empty{display:none}
+.uPublic #gAvailability{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(278px,1fr);gap:20px;align-items:start}
+.uPublic #gAvailability .gControls{gap:18px;padding:20px 0}
+.uPublic #gAvailability label{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:650;color:var(--uHead)}
+.uPublic #gAvailability select{width:auto;min-width:64px}
+.uPublic #filled{font-size:15px;margin-left:auto}
+.uPublic .gRow{display:grid;grid-template-columns:minmax(120px,1fr) 2.4fr;gap:16px;border-top:1px solid var(--uBorder);padding:15px 0;align-items:start}
+.uPublic #gAvailability .gRow label,.uPublic #gAvailability .gVotes>div{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:13px;font-weight:650;line-height:20px}
+.uPublic #gAvailability .gVotes{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));text-align:center}
+.uPublic #gAvailability .gVote{padding:8px 4px;background:#f4f7f5;color:#3a5545;border-color:var(--uBorder);font-size:15px}
+.uPublic #gAvailability .gVote[data-vote="1"]{background:var(--uGreen);color:white}
+.uPublic #gAvailability .gVote[data-vote="2"]{background:#fff1d4;color:#704708;border-color:#ebd9b2}
+.uPublic #gAvailability .gVote[data-vote="3"]{background:#f6e9e4;color:#853b2e;border-color:#e9d4c9}
+.uPublic #gAvailability .gVote:hover{border-color:var(--uHead)}
+.uPublic #gAvailability .gFoot{padding-top:18px;border-top:1px solid var(--uBorder)}
+.uPublic #gAvailability .gFoot>p{flex:1 1 260px}
+.uPublic .gLab .gOutcome{background:linear-gradient(156deg,#e0f2e7,#f9fdf8);border-color:#bfdcc8}
+.uPublic #scores{padding:0;list-style:none;margin:20px 0}
+.uPublic #scores li{display:grid;padding:10px 0;border-top:1px solid #c2dacb;font-size:14px}
+.uPublic #scores li strong{color:var(--uHead);font-size:17px}
+.uPublic #scores li.leading strong{color:var(--uGreen)}
+.uPublic .gOutcome .gMini{margin-top:18px}
+@media(max-width:1030px){
+ .uPublic #gAvailability{grid-template-columns:minmax(0,1fr)}
+ .uPublic .gTemplates{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .uPublic .gTrio{gap:14px}
+}
+@media(max-width:767px){
+ .uPublic .gTrio,.uPublic .gSplit,.uPublic .gTemplates{grid-template-columns:minmax(0,1fr)}
+ .uPublic .gSplit,.uPublic .gLab .gNotes{margin-top:32px}
+ .uPublic .gSplit{padding-top:30px}
+ .uPublic .gStart{margin-top:0;padding-top:0}
+ .uPublic #main .gSteps{padding-top:40px}
+ .uPublic .gPanel,.uPublic .gTrio>a{border-radius:18px}
+ .uPublic #gAvailability .gControls{gap:10px}
+ .uPublic .gRow{grid-template-columns:minmax(0,1fr);gap:9px}
+ .uPublic #gAvailability .gVotes{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .uPublic #gAvailability .gVote{font-size:14px}
+ .uPublic #gAvailability .gRow label{grid-template-columns:max-content minmax(0,1fr);gap:12px}
+ .uPublic #filled{margin-left:0}
+ .uPublic #gAvailability .gToolbar .gBtn,.uPublic .gActions .gBtn{padding-inline:12px}
+}
+@media(max-width:374px){
+ .uPublic .gPanel{padding:15px}
+ .uPublic #gAvailability .gVote{font-size:13px;padding:6px 1px}
+ .uPublic #gAvailability .gControls label{font-size:14px;gap:4px}
+ .uPublic #gAvailability select{min-width:56px;padding-inline:6px}
+}
+.uPublic .gLab .gShare{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-top:32px;font-size:15px}
+.uPublic .gLab .gShare span{min-width:0}
+.uPublic #gAvailability{width:100%;max-width:none}
+@media print{.uPublic .gLab .gActions,.uPublic .gLab .gShare,.uPublic .gLab .gBtn{display:none!important}.uPublic .gInvite,.uPublic .gRow{break-inside:avoid}}
