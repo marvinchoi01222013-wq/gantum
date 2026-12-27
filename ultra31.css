@@ -303,8 +303,8 @@
 .uApp.g21 .gMessage.gOwn .one-body{border-radius:16px 4px 16px 16px;background:#10744D}
 .uApp.g21 .composer-shell textarea,.uApp.g21 .gComposer textarea{min-height:48px;border-radius:12px}
 .uApp.g21 .one-field :is(textarea,input:not([type=checkbox]),select),.uApp.g21 #profileForm :is(input,textarea,select){min-height:44px;border-radius:12px}
-.uApp.g21 #profileForm{width:100%;max-width:760px}
-.uApp.g21.ui-social :is(#composeCard,#posts),.uApp.g21.ui-discover #feedPane{width:100%;max-width:680px}
+.uApp.g21 #profileForm{width:100%;max-width:none;min-width:0}
+.uApp.g21.ui-social :is(#composeCard,#posts),.uApp.g21.ui-discover #feedPane{width:100%;max-width:none;min-width:0}
 .uApp.g21 :is(.one-dialog,.modal,dialog){border-radius:20px}
 .uApp.g21 dialog::backdrop{background:rgba(16,35,28,.32);backdrop-filter:blur(4px)}
 .uApp.g21 :is(.one-toast,.toast){border-radius:12px}
@@ -391,3 +391,37 @@ html.uPending .uApp>.uSessionGate img{width:40px;height:40px}
 :root.ui-compact .uApp.g21 .one-stack{gap:10px}
 :root.ui-compact .uApp.g21 :is(#context .card,.shell .card){padding:14px;gap:10px}
 :root.ui-compact .uApp.g21 .gNav{padding-block:8px;min-height:44px}
+
+/* 3.2: Fill the entire content track; keep context panels and navigation unchanged. */
+.uApp.g21:is(.ui-social,.ui-discover,.ui-profile,.ui-member) .shell>.main{width:100%;max-width:none;min-width:0;justify-self:stretch}
+.uApp.g21:is(.ui-social,.ui-discover) :is(#composeCard,#posts,#feedPane,#membersPane){width:100%;max-width:none;min-width:0}
+.uApp.g21:is(.ui-social,.ui-discover) #posts>.card{width:100%;max-width:none;box-sizing:border-box}
+.uApp.g21.ui-profile #profileForm > .card,.uApp.g21.ui-profile .main > .card{width:100%;max-width:none;box-sizing:border-box}
+@media(min-width:1200px){
+ .uApp.g21.ui-profile #profileForm > .card:first-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;align-items:start}
+ .uApp.g21.ui-profile #profileForm > .card:first-child > :not(.field){grid-column:1/-1}
+ .uApp.g21.ui-profile #profileForm > .card:first-child > .field{min-width:0;margin:0}
+}
+.uPublic .uGrowthLinks{font-size:16px;line-height:1.65;margin-top:22px}
+.uPublic .uGrowthLinks a,.uPublic.uJournal .uCallout a{color:var(--uGreen);text-decoration:underline;text-underline-offset:3px}
+.uPublic .uJournalListing{display:grid;gap:24px;padding-bottom:48px}
+.uPublic .uJournalCard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center;gap:32px;padding:24px;background:var(--uWhite);border:1px solid var(--uBorder);border-radius:20px}
+.uPublic .uJournalImage{display:block;border-radius:14px;overflow:hidden}
+.uPublic .uJournalImage img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.uPublic .uJournalCard h2{font-size:clamp(25px,3vw,36px);line-height:1.2;letter-spacing:-.035em;margin:8px 0 12px}
+.uPublic .uJournalCard h2 a{color:var(--uHead);text-decoration:none}
+.uPublic .uJournalCard h2 a:hover{text-decoration:underline}
+.uPublic .uJournalCard p{font-size:17px;color:var(--uText);line-height:1.55;margin:0 0 15px}
+.uPublic .uJournalCard .uJournalTag,.uPublic .uJournalByline{font-size:14px;font-weight:650;color:var(--uSecondary)}
+.uPublic .uJournalRead{display:inline-flex;align-items:center;min-height:44px;color:var(--uGreen);font-weight:650}
+.uPublic.uJournal .uJournalHero{padding:0;background:none;border:none;margin-top:0}
+.uPublic.uJournal .uJournalHero img{display:block;width:100%;max-width:none;aspect-ratio:16/9;object-fit:cover}
+.uPublic.uJournal .uJournalTemplate{background:var(--uSoft);border:1px solid var(--uBorder);border-radius:16px;padding:20px}
+.uPublic.uJournal .uJournalTemplate p{margin:0 0 8px}
+.uPublic.uJournal .uJournalTemplate p:last-child{margin-bottom:0}
+@media(max-width:767px){.uPublic .uJournalCard{grid-template-columns:1fr;gap:18px;padding:16px}.uPublic .uJournalListing{padding-bottom:28px}}
+
+@media(min-width:1200px){
+ .uApp.g21.ui-profile #profileForm>.card:first-child>h2:not(.field){grid-row:1;grid-column:1/2;align-self:center;margin:0}
+ .uApp.g21.ui-profile #profileForm>.card:first-child>.profile-stats:not(.field){grid-row:1;grid-column:2/3;justify-self:end;align-self:center;margin:0;max-width:100%;flex-wrap:wrap;justify-content:flex-end}
+}
